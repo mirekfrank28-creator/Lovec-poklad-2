@@ -83,6 +83,17 @@ window.LOVEC_CATALOG = {
     ]},
     { id:"technology", name:"Technologické legendy", items:[
       ["Nintendo Game Boy","rare",55],["PlayStation 2","rare",50],["Commodore 64","epic",130],["Apple Macintosh 128K","epic",140],["Nokia 3310","common",20],["Tamagotchi","common",15],["Atari 2600","rare",55],["Rubikova kostka","common",15],["Nintendo Game Boy Advance","rare",50],["První iPhone","epic",150],["IBM PC 5150","epic",130],["LEGO minifigurka – astronaut","rare",60]
+
+    ,
+    { id:"presidents", name:"Prezidenti", items:[
+      ["Tomáš Garrigue Masaryk","epic",150],["Václav Havel","rare",60],["Edvard Beneš","rare",50],["Ronald Reagan","rare",55],["John F. Kennedy","epic",150],["Nelson Mandela","legendary",550],["Winston Churchill","epic",140],["Abraham Lincoln","epic",150],["Charles de Gaulle","rare",55],["Barack Obama","rare",60],["Franklin D. Roosevelt","epic",140],["Mahatma Gandhi","legendary",500]
+    ]},
+    { id:"singers", name:"Zpěváci a zpěvačky", items:[
+      ["Karel Gott","epic",150],["Freddie Mercury","legendary",550],["Elvis Presley","legendary",550],["Michael Jackson","legendary",600],["Madonna","epic",150],["David Bowie","epic",140],["Adele","rare",60],["Beyoncé","epic",150],["Taylor Swift","rare",60],["Lucie Bílá","rare",55],["Václav Neckář","common",20],["Aretha Franklin","epic",150],["Whitney Houston","epic",150],["Kurt Cobain","epic",140]
+    ]},
+    { id:"actors", name:"Herci a herečky", items:[
+      ["Charlie Chaplin","legendary",500],["Marilyn Monroe","legendary",500],["Audrey Hepburn","epic",150],["Marlon Brando","epic",150],["Robert De Niro","epic",140],["Meryl Streep","epic",150],["Leonardo DiCaprio","rare",60],["Tom Hanks","rare",55],["Jackie Chan","epic",140],["Arnold Schwarzenegger","epic",150],["Jiří Menzel","rare",55],["Ivan Trojan","common",20],["Anthony Hopkins","epic",140],["Keanu Reeves","rare",60]
+    ]}
     ]}
   ]
 };
@@ -308,6 +319,49 @@ const treasureFacts = {
  "IBM PC 5150":"Osobní počítač uvedený v roce 1981, jehož architektura ovlivnila standard IBM PC kompatibilních počítačů.",
  "LEGO minifigurka – astronaut":"První LEGO vesmírné minifigurky se objevily v roce 1978 a staly se ikonou klasické Space série."
 };
+
+Object.assign(treasureFacts, {
+ "Tomáš Garrigue Masaryk":"První československý prezident, filozof a profesor. Do úřadu nastoupil v roce 1918 a výrazně se zasloužil o vznik samostatného státu.",
+ "Václav Havel":"Spisovatel, dramatik a disident, který se stal posledním československým a prvním českým prezidentem.",
+ "Edvard Beneš":"Druhý československý prezident a významná osobnost československého zahraničního odboje za druhé světové války.",
+ "Ronald Reagan":"Americký prezident v letech 1981–1989; před vstupem do politiky působil jako filmový a televizní herec.",
+ "John F. Kennedy":"35. prezident USA. Jeho vládu poznamenala kubánská raketová krize i program Apollo.",
+ "Nelson Mandela":"Jihoafrický prezident a bojovník proti apartheidu. V roce 1993 získal Nobelovu cenu míru.",
+ "Winston Churchill":"Britský premiér během většiny druhé světové války; byl také spisovatelem a nositelem Nobelovy ceny za literaturu.",
+ "Abraham Lincoln":"Americký prezident, který vedl zemi během občanské války a prosazoval zrušení otroctví.",
+ "Charles de Gaulle":"Vůdčí osobnost Svobodné Francie za druhé světové války a zakladatel Páté francouzské republiky.",
+ "Barack Obama":"44. prezident USA a první Afroameričan v tomto úřadu. Nobelovu cenu míru získal v roce 2009.",
+ "Franklin D. Roosevelt":"Jediný americký prezident zvolený do čtyř funkčních období; vedl USA během hospodářské krize a druhé světové války.",
+ "Mahatma Gandhi":"Indický vůdce nezávislosti, který prosazoval nenásilný občanský odpor a inspiroval řadu dalších hnutí.",
+ "Karel Gott":"Český zpěvák přezdívaný Zlatý hlas z Prahy. Získal řadu ocenění Zlatý a Český slavík.",
+ "Freddie Mercury":"Charismatický zpěvák skupiny Queen, známý mimořádným hlasovým rozsahem a skladbou Bohemian Rhapsody.",
+ "Elvis Presley":"Král rock'n'rollu. Jeho hudba a vystupování zásadně ovlivnily populární kulturu 20. století.",
+ "Michael Jackson":"Král popu, jehož album Thriller patří k nejprodávanějším deskám historie; proslul i tanečním moonwalkem.",
+ "Madonna":"Zpěvačka a autorka, která opakovaně měnila podobu popu i hudebních videoklipů a patří k nejúspěšnějším interpretkám.",
+ "David Bowie":"Britský hudebník známý proměnlivými hudebními styly a postavou Ziggyho Stardusta.",
+ "Adele":"Britská zpěvačka proslulá výrazným hlasem a emotivními baladami; získala řadu cen Grammy.",
+ "Beyoncé":"Zpěvačka a performerka, která se proslavila nejprve ve skupině Destiny's Child a poté sólovou kariérou.",
+ "Taylor Swift":"Americká zpěvačka a autorka, která začínala u country a stala se jednou z nejúspěšnějších popových interpretek.",
+ "Lucie Bílá":"Výrazná česká zpěvačka a muzikálová herečka, mnohonásobná držitelka ocenění Český slavík.",
+ "Václav Neckář":"Český zpěvák a herec, známý mimo jiné písní Půlnoční a rolí ve filmu Ostře sledované vlaky.",
+ "Aretha Franklin":"Americká zpěvačka přezdívaná Královna soulu; její píseň Respect se stala hymnou sebevědomí a občanských práv.",
+ "Whitney Houston":"Zpěvačka s mimořádným hlasovým rozsahem; její nahrávka I Will Always Love You se stala světovým hitem.",
+ "Kurt Cobain":"Zpěvák a kytarista skupiny Nirvana, jejíž album Nevermind pomohlo dostat grunge do hlavního proudu.",
+ "Charlie Chaplin":"Průkopník němé grotesky, který vytvořil slavnou postavu tuláka s buřinkou, hůlkou a knírkem.",
+ "Marilyn Monroe":"Filmová hvězda 50. let, známá komediálními i dramatickými rolemi a ikonickým vzhledem.",
+ "Audrey Hepburn":"Herečka známá filmy Prázdniny v Římě a Snídaně u Tiffanyho; později působila jako vyslankyně UNICEF.",
+ "Marlon Brando":"Herec, jehož role ve filmech Tramvaj do stanice Touha a Kmotr ovlivnily moderní filmové herectví.",
+ "Robert De Niro":"Americký herec známý spoluprací s režisérem Martinem Scorsesem a filmy Kmotr II či Taxikář.",
+ "Meryl Streep":"Herečka proslulá širokým hereckým rozsahem; získala tři Oscary a patří k nejvíce oceňovaným filmovým osobnostem.",
+ "Leonardo DiCaprio":"Herec a producent, který získal Oscara za hlavní roli ve filmu Revenant: Zmrtvýchvstání.",
+ "Tom Hanks":"Herec známý filmy Forrest Gump, Zachraňte vojína Ryana a Trosečník; získal dva Oscary za hlavní roli.",
+ "Jackie Chan":"Herec a mistr bojových umění, který proslul tím, že ve filmech často sám předvádí náročné kaskadérské kousky.",
+ "Arnold Schwarzenegger":"Rakousko-americký herec a bývalý kulturista, který se proslavil sérií Terminátor; později byl guvernérem Kalifornie.",
+ "Jiří Menzel":"Český filmový režisér a herec. Za film Ostře sledované vlaky získal v roce 1968 Oscara.",
+ "Ivan Trojan":"Jeden z nejvýraznějších českých filmových a divadelních herců, známý mimo jiné rolí ve filmu Želary.",
+ "Anthony Hopkins":"Velšský herec, který získal Oscara za roli Hannibala Lectera ve filmu Mlčení jehňátek.",
+ "Keanu Reeves":"Herec známý sériemi Matrix a John Wick; vedle akčních rolí je známý také svou hudební a charitativní činností."
+});
 const collectionSearchContext = {
  ferrari:"Ferrari sports car model photograph",
  lamborghini:"Lamborghini sports car model photograph",
@@ -333,6 +387,9 @@ const collectionSearchContext = {
  instruments:"musical instrument photograph",
  vinyl:"vinyl record album cover photograph",
  spacecraft:"spacecraft satellite probe photograph",
- technology:"historical technology product photograph"
+ technology:"historical technology product photograph",
+ presidents:"official historical portrait photograph of head of state president",
+ singers:"realistic portrait photograph of famous singer performing or official artist portrait",
+ actors:"realistic portrait photograph of famous film actor or actress"
 };
 window.LOVEC_CATALOG.collections.forEach(c => c.items = c.items.map((x,i)=>{const name=x[0];const description=treasureFacts[name]||(c.id==="mammals"||c.id==="birds"||c.id==="dogs"||c.id==="cats"?name+" je zástupcem skupiny "+c.name.toLowerCase()+". Poznej jeho typické znaky, prostředí a způsob života.":"Tento exponát patří do kolekce "+c.name+". Zajímavý je svým místem v historii, charakteristickým vzhledem nebo technickým či kulturním významem.");return {id:c.id+"-"+(i+1),catalogNumber:catalogNumber++,name,rarity:x[1],xp:x[2],collectionId:c.id,collectionName:c.name,description,imageQuery:name+" "+(collectionSearchContext[c.id]||c.name)+" "+description};}));

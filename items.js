@@ -335,9 +335,4 @@ const collectionSearchContext = {
  spacecraft:"spacecraft satellite probe photograph",
  technology:"historical technology product photograph"
 };
-window.LOVEC_CATALOG.collections.forEach(c => c.items.forEach(item => {
- const description = treasureFacts[item.name] || (c.id==="mammals"||c.id==="birds"||c.id==="dogs"||c.id==="cats" ? item.name+" je zástupcem skupiny "+c.name.toLowerCase()+". Poznej jeho typické znaky, prostředí a způsob života." : "Tento exponát patří do kolekce "+c.name+". Zajímavý je svým místem v historii, charakteristickým vzhledem nebo technickým či kulturním významem.");
- item.description = description;
- item.imageQuery = item.name+" "+(collectionSearchContext[c.id]||c.name)+" "+description;
-}));
-window.LOVEC_CATALOG.collections.forEach(c => c.items = c.items.map((x,i)=>({id:c.id+"-"+(i+1),catalogNumber:catalogNumber++,name:x[0],rarity:x[1],xp:x[2],collectionId:c.id,collectionName:c.name,imageQuery:x[0]+" "+c.name})));
+window.LOVEC_CATALOG.collections.forEach(c => c.items = c.items.map((x,i)=>{const name=x[0];const description=treasureFacts[name]||(c.id==="mammals"||c.id==="birds"||c.id==="dogs"||c.id==="cats"?name+" je zástupcem skupiny "+c.name.toLowerCase()+". Poznej jeho typické znaky, prostředí a způsob života.":"Tento exponát patří do kolekce "+c.name+". Zajímavý je svým místem v historii, charakteristickým vzhledem nebo technickým či kulturním významem.");return {id:c.id+"-"+(i+1),catalogNumber:catalogNumber++,name,rarity:x[1],xp:x[2],collectionId:c.id,collectionName:c.name,description,imageQuery:name+" "+(collectionSearchContext[c.id]||c.name)+" "+description};}));

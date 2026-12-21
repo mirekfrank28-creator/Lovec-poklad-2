@@ -83,11 +83,12 @@ function updateActiveCell(){
    ? opened ? {color:'#c07b32',weight:3,fillColor:'#c07b32',fillOpacity:.30} : {color:'#087fce',weight:3,fillColor:'#168bff',fillOpacity:.35}
    : opened ? {color:'#c08b25',weight:1,fillColor:'#e8b84d',fillOpacity:.22}
    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:.10});
-  poly.setTooltipContent('Pole '+key+' · 50 m²'+(opened?' · obnoví se za '+formatRemaining(remainingMs(key)):'') );
+  poly.setTooltipContent('Pole '+key+' · 250 m²'+(opened?' · obnoví se za '+formatRemaining(remainingMs(key)):'') );
  });
 }
 function setStatus(text){$('gpsStatus').innerHTML=text}
 function onPosition(pos){
+ try{localStorage.setItem('lovecLocationPermission','granted')}catch(e){}
  const {latitude:lat,longitude:lon,accuracy}=pos.coords;
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(accuracy))return;
  hasFix=true;
@@ -143,12 +144,13 @@ function onPosition(pos){
  }else refreshCooldownDisplay();
 }
 function onError(err){
+ if(err.code===1){try{localStorage.setItem('lovecLocationPermission','denied')}catch(e){}}
  const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
  setStatus('<strong>GPS se nepodařilo načíst</strong><br>'+(messages[err.code]||err.message));
 }
 function startGPS(){
  if(!navigator.geolocation){setStatus('<strong>Tento prohlížeč nepodporuje GPS.</strong>');return}
- setStatus('<strong>Zjišťuji tvoji polohu…</strong><br>Potvrď žádost o přístup k poloze.');
+ setStatus('<strong>Zjišťuji tvoji polohu…</strong><br>'+(localStorage.getItem('lovecLocationPermission')==='granted'?'Používám dříve povolený přístup k poloze.':'Potvrď žádost o přístup k poloze.'));
  navigator.geolocation.getCurrentPosition(onPosition,onError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
  if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
@@ -204,7 +206,11 @@ $('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden'
 $('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roundDone)$('chestModal').classList.add('hidden')});
 $('locateBtn').onclick=()=>{if(hasFix&&playerMarker){map.setView(playerMarker.getLatLng(),19);return}startGPS()};
 if(location.protocol!=='https:'&&location.hostname!=='localhost')setStatus('<strong>GPS vyžaduje zabezpečené HTTPS připojení.</strong>');
-else startGPS();
+else {
+ // Ask the browser for the current permission state; the browser, not the web app, stores the actual grant.
+ if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted'){try{localStorage.setItem('lovecLocationPermission','granted')}catch(e){}}else if(p.state==='denied'){setStatus('<strong>Přístup k poloze je zablokovaný.</strong><br>Povol ho v nastavení webu v Safari.');}p.onchange=()=>{if(p.state==='granted')startGPS();else if(p.state==='denied')onError({code:1});};}).catch(()=>{});}
+ startGPS();
+}
 setInterval(()=>{if(candidateCellKey&&candidateCellKey!==currentCellKey){const seconds=Math.max(0,6-Math.floor((Date.now()-candidateSince)/1000));$('hint').textContent='Ověřuji novou polohu… ještě '+seconds+' s stabilního signálu.';}else refreshCooldownDisplay()},1000);
 })();
 </script></body></html>

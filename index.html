@@ -46,7 +46,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Kolekce</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="reward-card" id="rewardCard" aria-live="polite"></div><div class="result" id="result" aria-live="polite"></div></div></div>
 <script src="./vendor/leaflet.js?v=1.9.4"></script>
-<script src="items.js?v=20261221-fix2"></script>
+<script src="items.js?v=20261221-rarityfix1"></script>
 <script>
 function startLovecGame(){
 (function(){
@@ -235,7 +235,7 @@ function renderCollections(owned){
   if(!list.length){results.innerHTML='<div class="collection-empty">Žádná kolekce neodpovídá zvolenému filtru.</div>';return}
   results.innerHTML=list.map(x=>{
    const c=x.collection;
-   const rows=c.items.map(item=>{const qty=owned[item.id]||0;return '<div class="collection-item '+(qty?'owned':'missing')+'"><div>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'<small>'+((LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[item.rarity])||{label:item.rarity||'Common'}).label+' · '+item.xp+' XP</small></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
+   const rows=c.items.map(item=>{const qty=owned[item.id]||0;const rarityInfo=((window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{})[item.rarity]||{label:item.rarity||'Common'};return '<div class="collection-item '+(qty?'owned':'missing')+'"><div>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'<small>'+escapeHTML(rarityInfo.label||item.rarity||'Common')+' · '+item.xp+' XP</small></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
    return '<details class="collection-card"><summary><div class="collection-card-head"><span class="collection-card-name">'+escapeHTML(c.name)+'</span><span class="collection-percent">'+Math.round(x.percent)+' %</span></div><div class="collection-meta">'+x.unique+' / '+x.total+' unikátních · chybí '+x.missing+' · duplikáty '+(x.copies-x.unique)+'</div><div class="collection-progress"><span style="width:'+x.percent+'%"></span></div></summary><div class="collection-items">'+rows+'</div></details>';
   }).join('');
  }

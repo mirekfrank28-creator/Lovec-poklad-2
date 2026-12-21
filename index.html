@@ -36,7 +36,7 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,candidateCellKey=null,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
 const COOLDOWN_MS=12*60*60*1000;
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
 try{const saved=JSON.parse(localStorage.getItem('lovecGridOrigin')||'null');if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon))origin=saved}catch(e){}
@@ -92,44 +92,57 @@ function onPosition(pos){
  const {latitude:lat,longitude:lon,accuracy}=pos.coords;
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(accuracy))return;
  hasFix=true;
- // Poor fixes are too inaccurate for these small hexagons.
- if(accuracy>20){
-  setStatus('<strong>GPS signál je slabý</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m · čekám na lepší měření');
+ if(accuracy>30){
+  setStatus('<strong>GPS signál je velmi slabý</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m · čekám na lepší měření');
+  $('hint').textContent='Telefon zatím hlásí příliš nepřesnou polohu. Zkus otevřené prostranství a chvíli počkej.';
   return;
  }
- // Smooth the displayed marker and ignore tiny GPS fluctuations.
- if(filteredLat===null){filteredLat=lat;filteredLon=lon}
+ // Median of recent fixes removes isolated GPS jumps.
+ gpsSamples.push({lat,lon,accuracy});
+ if(gpsSamples.length>5)gpsSamples.shift();
+ const median=(values)=>{const a=values.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+ const targetLat=median(gpsSamples.map(p=>p.lat));
+ const targetLon=median(gpsSamples.map(p=>p.lon));
+ const bestAccuracy=median(gpsSamples.map(p=>p.accuracy));
+ if(filteredLat===null){filteredLat=targetLat;filteredLon=targetLon}
  else{
-  const distance=L.latLng(filteredLat,filteredLon).distanceTo([lat,lon]);
-  if(distance>Math.max(3,accuracy*.45)){
-   const alpha=accuracy<=6?.35:.20;
-   filteredLat+=(lat-filteredLat)*alpha;
-   filteredLon+=(lon-filteredLon)*alpha;
+  const distance=L.latLng(filteredLat,filteredLon).distanceTo([targetLat,targetLon]);
+  // Ignore normal hand/device jitter; follow genuine movement gradually.
+  const deadBand=Math.max(2.5,Math.min(6,bestAccuracy*.45));
+  if(distance>deadBand){
+   const alpha=distance>12?.45:(bestAccuracy<=8?.28:.16);
+   filteredLat+=(targetLat-filteredLat)*alpha;
+   filteredLon+=(targetLon-filteredLon)*alpha;
   }
  }
  if(!playerMarker)playerMarker=L.marker([filteredLat,filteredLon],{icon:playerIcon,zIndexOffset:1000}).addTo(map).bindTooltip('Tvoje poloha');
  else playerMarker.setLatLng([filteredLat,filteredLon]);
  if(accuracyCircle)map.removeLayer(accuracyCircle);
- accuracyCircle=L.circle([filteredLat,filteredLon],{radius:accuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
- setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m · poloha vyhlazená');
- if(!origin){drawGrid(lat,lon);map.setView([lat,lon],19)}else if(gridLayers.length===0){drawGrid(origin.lat,origin.lon)}
+ accuracyCircle=L.circle([filteredLat,filteredLon],{radius:bestAccuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
+ setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(bestAccuracy)+' m · filtr 5 měření');
+ if(!origin){drawGrid(filteredLat,filteredLon);map.setView([filteredLat,filteredLon],19)}else if(gridLayers.length===0){drawGrid(origin.lat,origin.lon)}
  const candidate=getCurrentCellKey(filteredLat,filteredLon);
- if(currentCellKey===null){
-  currentCellKey=candidate;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
- }else if(candidate===currentCellKey){
-  candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
- }else{
-  if(candidateCellKey===candidate)candidateCount++;else{candidateCellKey=candidate;candidateCount=1}
-  const moved=lastAcceptedLat===null?999:L.latLng(lastAcceptedLat,lastAcceptedLon).distanceTo([filteredLat,filteredLon]);
-  // Switch only after three consecutive fixes and at least 3.5 m of movement.
-  if(candidateCount>=3&&moved>=3.5){
-   currentCellKey=candidate;candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+ // A 50 m² hex is small: only switch fields with a reasonably accurate fix.
+ if(bestAccuracy<=10){
+  if(currentCellKey===null){
+   currentCellKey=candidate;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+  }else if(candidate===currentCellKey){
+   candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+  }else{
+   if(candidateCellKey===candidate)candidateCount++;else{candidateCellKey=candidate;candidateCount=1}
+   const moved=lastAcceptedLat===null?999:L.latLng(lastAcceptedLat,lastAcceptedLon).distanceTo([filteredLat,filteredLon]);
+   if(candidateCount>=4&&moved>=4.5){
+    currentCellKey=candidate;candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+   }
   }
+ }else{
+  candidateCellKey=null;candidateCount=0;
  }
  updateActiveCell();
- if(map.getCenter().distanceTo(L.latLng(filteredLat,filteredLon))>35){map.panTo([filteredLat,filteredLon],{animate:true})}
- if(accuracy>10)$('hint').textContent='GPS má přesnost '+Math.round(accuracy)+' m. Pro malá pole zkus otevřené prostranství; přechod do dalšího pole potvrzuji až po několika měřeních.';
- else refreshCooldownDisplay();
+ if(map.getCenter().distanceTo(L.latLng(filteredLat,filteredLon))>35)map.panTo([filteredLat,filteredLon],{animate:true});
+ if(bestAccuracy>10){
+  $('hint').textContent='Poloha je vidět, ale přesnost '+Math.round(bestAccuracy)+' m nestačí pro bezpečné odemčení malého pole. Zkus otevřené prostranství a počkej na přesnost do 10 m.';
+ }else refreshCooldownDisplay();
 }
 function onError(err){
  const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
@@ -139,7 +152,7 @@ function startGPS(){
  if(!navigator.geolocation){setStatus('<strong>Tento prohlížeč nepodporuje GPS.</strong>');return}
  setStatus('<strong>Zjišťuji tvoji polohu…</strong><br>Potvrď žádost o přístup k poloze.');
  navigator.geolocation.getCurrentPosition(onPosition,onError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
- if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+ if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
 function openField(key,poly){
  if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}

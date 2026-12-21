@@ -46,15 +46,18 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Kolekce</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="reward-card" id="rewardCard" aria-live="polite"></div><div class="result" id="result" aria-live="polite"></div></div></div>
 <script src="./vendor/leaflet.js?v=1.9.4"></script>
-<script src="items.js?v=20261221-2015"></script>
+<script src="items.js?v=20261221-fix2"></script>
 <script>
 function startLovecGame(){
 (function(){
 const $=id=>document.getElementById(id);
 window.addEventListener('error',function(e){const d=$('mapDebug');if(d&&e.message)d.textContent='Chyba aplikace: '+e.message});
 if(typeof L==='undefined'){$('mapDebug').textContent='Chyba: mapová knihovna Leaflet se nenačetla. Zkus obnovit stránku.';return;}
-const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
-const mapTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([49.7475,13.3776],18);
+function refreshMapLayout(){requestAnimationFrame(()=>map.invalidateSize({pan:false}));}
+map.whenReady(()=>{refreshMapLayout();setTimeout(refreshMapLayout,250);setTimeout(refreshMapLayout,900);setTimeout(refreshMapLayout,1800);});
+window.addEventListener('resize',refreshMapLayout);window.addEventListener('orientationchange',()=>setTimeout(refreshMapLayout,350));window.addEventListener('pageshow',()=>setTimeout(refreshMapLayout,250));
+const mapTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,keepBuffer:4,updateWhenIdle:false,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 let tileErrors=0;mapTiles.on('tileerror',function(){tileErrors++;if(tileErrors>=2)$('mapDebug').textContent='Mapa se spustila, ale mapové podklady OpenStreetMap se nenačítají. Může je blokovat síť nebo prohlížeč.'});
 mapTiles.on('tileload',function(){$('mapDebug').textContent=''});
 L.control.zoom({position:'topright'}).addTo(map);
@@ -166,7 +169,8 @@ function loadCatalogPhoto(item,img,fallback){
 }
 function catalogCardNumber(itemId){let n=0;for(const collection of LOVEC_CATALOG.collections){for(const entry of collection.items){n++;if(entry.id===itemId)return n}}return 0}
 function showRewardCard(item){
- const card=$('rewardCard'),rarity=LOVEC_CATALOG.rarity[item.rarity]||{label:item.rarity||'Common'};
+ const rarityCatalog=(window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{};
+ const card=$('rewardCard'),rarity=rarityCatalog[item.rarity]||{label:item.rarity||'Common'};
  const rarityClass=String(item.rarity||'common').toLowerCase().replace(/[^a-z0-9-]/g,'');
  const collectionClass='collection-'+String(item.collectionId||'other').toLowerCase().replace(/[^a-z0-9-]/g,'');
  const palette={
@@ -197,7 +201,7 @@ function openInfo(which){
   else{
    const grouped={};inventory.slice().reverse().forEach(item=>{(grouped[item.rarity]??=[]).push(item)});
    const order=['legendary','epic','rare','common'];
-   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · '+totalXP()+' XP</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+LOVEC_CATALOG.rarity[r].label+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+item.xp+' XP</li>').join('')+'</ul>').join('');
+   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · '+totalXP()+' XP</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+(((window.LOVEC_CATALOG&&LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[r])||{label:r}).label)+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+item.xp+' XP</li>').join('')+'</ul>').join('');
   }
  }else{
   renderCollections(owned);
@@ -418,6 +422,7 @@ $('leaderboardBtn').onclick=()=>openInfo('leaderboard');
 $('closeInfo').onclick=()=>$('infoModal').classList.add('hidden');
 $('infoModal').addEventListener('click',e=>{if(e.target===$('infoModal'))$('infoModal').classList.add('hidden')});
 updateInventoryStats();
+setTimeout(refreshMapLayout,300);
 $('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden')};
 $('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roundDone)$('chestModal').classList.add('hidden')});
 

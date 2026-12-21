@@ -45,7 +45,7 @@ try{found=Number(localStorage.getItem('lovecFound')||0)||0}catch(e){found=0}
 $('found').textContent=found;
 const GRID_ANCHOR={lat:49.75,lon:15.5};
 const GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
-const COOLDOWN_MS=12*60*60*1000;
+const COOLDOWN_MS=0; // TEST MODE: cooldown disabled
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
 try{inventory=JSON.parse(localStorage.getItem('lovecInventory')||'[]')||[]}catch(e){inventory=[]}
 
@@ -147,7 +147,7 @@ function renderCollections(owned){
  [search,status,rarity,sort].forEach(el=>el.addEventListener(el===search?'input':'change',render));
  render();
 }
-function remainingMs(key){return Math.max(0,(cooldowns[key]||0)-Date.now())}
+function remainingMs(key){return 0} // TEST MODE: all fields are immediately available
 function formatRemaining(ms){const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return h+' h '+String(m).padStart(2,'0')+' min '+String(s).padStart(2,'0')+' s'}
 function refreshCooldownDisplay(){
  if(!currentCellKey)return;
@@ -317,7 +317,7 @@ function chooseChest(i,button){
  $('result').textContent='Konec hledání: získal jsi '+roundFound+' '+(roundFound===1?'předmět':roundFound>=2&&roundFound<=4?'předměty':'předmětů')+'. Celkem máš '+inventory.length+' '+(inventory.length===1?'předmět':inventory.length>=2&&inventory.length<=4?'předměty':'předmětů')+' a '+totalXP()+' XP.';
  activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
  $('found').textContent=found;updateInventoryStats();
- $('hint').innerHTML='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další hledání bude možné za <span class="cooldown">12 h</span>.';
+ $('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Testovací režim: můžeš pokračovat bez čekání.';
  $('closeModal').disabled=false;$('closeModal').textContent='Zavřít';updateActiveCell();
 }
 $('inventoryBtn').onclick=()=>openInfo('inventory');

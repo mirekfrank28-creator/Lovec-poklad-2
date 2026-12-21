@@ -37,7 +37,7 @@ window.LOVEC_CATALOG = {
       ["Rolex Submariner","rare",65],["Omega Speedmaster","rare",60],["TAG Heuer Monaco","rare",60],["Cartier Tank","epic",140],["Patek Philippe Nautilus","legendary",750],["Audemars Piguet Royal Oak","epic",190],["Rolex Daytona","epic",180],["Richard Mille RM 11-03","legendary",800]
     ]},
     { id:"stamps", name:"Poštovní známky", items:[
-      ["Československo – Hradčany 1918","rare",50],["Britská Penny Black","epic",150],["Modrý Mauritius","legendary",900],["Česká známka s prezidentem","common",10],["Rakousko-Uhersko – císařská známka","common",15],[" známka OSN","common",10],[" známka s lokomotivou","common",10],[" známka s olympijským motivem","common",10],[" známka s motýlem","common",10],[" známka s českou památkou","common",10]
+      ["Československo – Hradčany 1918","rare",50],["Britská Penny Black","epic",150],["Modrý Mauritius","legendary",900],["Českáznámka s prezidentem","common",10],["Rakousko-Uhersko – císařskáznámka","common",15],["známka OSN","common",10],["známka s lokomotivou","common",10],["známka s olympijským motivem","common",10],["známka s motýlem","common",10],["známka s českou památkou","common",10]
     ]},
     { id:"coins", name:"Mince", items:[
       ["Česká 1 Kč","common",10],["Česká 2 Kč","common",10],["Česká 5 Kč","common",10],["Československá 1 Kčs","common",15],["Rakousko-uherská koruna","rare",45],["Americký Morgan Dollar","rare",55],["Britský zlatý sovereign","epic",150],["Římský denár","epic",170],["Maria Terezie – tolar","epic",160],["Krugerrand","rare",65]

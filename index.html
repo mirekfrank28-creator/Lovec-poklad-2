@@ -57,9 +57,25 @@ const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([49.7475,13
 function refreshMapLayout(){requestAnimationFrame(()=>map.invalidateSize({pan:false}));}
 map.whenReady(()=>{refreshMapLayout();setTimeout(refreshMapLayout,250);setTimeout(refreshMapLayout,900);setTimeout(refreshMapLayout,1800);});
 window.addEventListener('resize',refreshMapLayout);window.addEventListener('orientationchange',()=>setTimeout(refreshMapLayout,350));window.addEventListener('pageshow',()=>setTimeout(refreshMapLayout,250));
-const mapTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,keepBuffer:4,updateWhenIdle:false,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-let tileErrors=0;mapTiles.on('tileerror',function(){tileErrors++;if(tileErrors>=2)$('mapDebug').textContent='Mapa se spustila, ale mapové podklady OpenStreetMap se nenačítají. Může je blokovat síť nebo prohlížeč.'});
-mapTiles.on('tileload',function(){$('mapDebug').textContent=''});
+const mapAttribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>';
+let mapTiles=null,fallbackTiles=null,activeTileSource='osm',tileLoaded=false,tileErrors=0;
+function useFallbackTiles(){
+ if(activeTileSource==='carto')return;
+ activeTileSource='carto';
+ if(mapTiles){map.removeLayer(mapTiles);}
+ if(!fallbackTiles)fallbackTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,keepBuffer:3,updateWhenIdle:true,attribution:mapAttribution});
+ fallbackTiles.on('tileload',function(){tileLoaded=true;$('mapDebug').textContent=''});
+ fallbackTiles.on('tileerror',function(){if(!tileLoaded)$('mapDebug').textContent='Mapové podklady se nepodařilo načíst. Zkontroluj připojení k internetu a zkus obnovit stránku.'});
+ fallbackTiles.addTo(map);
+ $('mapDebug').textContent='Přepínám na náhradní mapové podklady…';
+ setTimeout(refreshMapLayout,200);
+}
+mapTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,keepBuffer:3,updateWhenIdle:true,attribution:mapAttribution});
+mapTiles.on('tileerror',function(){tileErrors++;if(tileErrors>=2)useFallbackTiles()});
+mapTiles.on('tileload',function(){tileLoaded=true;$('mapDebug').textContent=''});
+mapTiles.addTo(map);
+setTimeout(function(){if(!tileLoaded)useFallbackTiles()},6500);
+setTimeout(function(){if(!tileLoaded)$('mapDebug').textContent='Mapové podklady stále neodpovídají. Zkus přepnout síť Wi‑Fi/mobilní data a obnovit stránku.'},14000);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
 let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null,inventory=[];

@@ -31,9 +31,9 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 </section></div>
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Kolekce</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="reward-card" id="rewardCard" aria-live="polite"></div><div class="result" id="result" aria-live="polite"></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';this.onerror=function(){var d=document.getElementById('mapDebug');if(d)d.textContent='Chyba: nepodařilo se načíst mapovou knihovnu ani ze záložního serveru.'}"></script>
 <script src="items.js?v=20261221-2015"></script>
 <script>
+function startLovecGame(){
 (function(){
 const $=id=>document.getElementById(id);
 window.addEventListener('error',function(e){const d=$('mapDebug');if(d&&e.message)d.textContent='Chyba aplikace: '+e.message});
@@ -405,5 +405,21 @@ else {
  startGPS();
 }
 setInterval(()=>{updateActiveCell();if(currentCellKey)refreshCooldownDisplay()},1000);
+})();
+}
+(function loadLeaflet(){
+ const debug=document.getElementById('mapDebug');
+ const sources=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'];
+ let index=0;
+ function attempt(){
+  if(index>=sources.length){if(debug)debug.textContent='Mapa se nespustila: oba servery s mapovou knihovnou jsou nedostupné.';return;}
+  const script=document.createElement('script');script.src=sources[index++];script.async=true;
+  let settled=false;
+  const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();attempt()},7000);
+  script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);if(typeof L==='undefined'){attempt();return;}if(debug)debug.textContent='';startLovecGame();};
+  script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();attempt();};
+  document.head.appendChild(script);
+ }
+ attempt();
 })();
 </script></body></html>

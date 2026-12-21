@@ -15,7 +15,7 @@ header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-i
 button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:#f6c453;color:#18202b}.secondary{background:#30445c;color:#fff;border:1px solid #52677e}.locate{white-space:nowrap}
 .notice{background:#24374a;border:1px solid #3b5068;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;color:#d4deea}.hidden{display:none!important}
 .leaflet-container{font:14px system-ui,sans-serif}.leaflet-control-attribution{font-size:9px!important}
-.modal{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:flex-end;justify-content:center}.sheet{width:min(100%,560px);background:#172438;border:1px solid #40536a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005}.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.chest{font-size:27px;min-height:65px;background:#30445c;color:white}.chest:disabled{opacity:.75}.result{font-weight:700;line-height:1.4;margin:8px 0;color:#f6d47f}
+.modal{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:flex-end;justify-content:center}.sheet{width:min(100%,560px);background:#172438;border:1px solid #40536a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005}.attempts{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#d9e2ed;font-size:13px;font-weight:700}.attempt-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#40536a;color:#fff;border:1px solid #71839a}.attempt-dot.used{background:#f6c453;color:#172438;border-color:#f6c453}.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.chest{position:relative;min-height:78px;padding:0;border:2px solid #573719;border-radius:12px 12px 9px 9px;background:linear-gradient(180deg,#9b622d 0%,#74421f 48%,#4e2c18 49%,#875126 100%);box-shadow:inset 0 3px 0 #d59a55,inset 0 -5px 0 #3c2417,0 4px 0 #241a15;color:#ffdf91;font-size:25px;text-shadow:0 2px 2px #321b0d;overflow:hidden}.chest:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:25px;border:2px solid #603918;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c18442,#8b5429);box-shadow:inset 0 2px 0 #e0ad68}.chest:after{content:"";position:absolute;z-index:1;left:calc(50% - 5px);top:28px;width:10px;height:13px;border-radius:2px;background:linear-gradient(90deg,#f8d77a,#a86a20,#f8d77a);box-shadow:0 0 0 1px #603918}.chest span{position:relative;z-index:2;display:block;margin-top:27px}.chest:disabled{opacity:1}.chest.opened{background:linear-gradient(#5b4938,#352a22);border-color:#34261b;box-shadow:inset 0 3px 8px #1a120d}.chest.opened:before,.chest.opened:after{display:none}.chest.empty{filter:grayscale(.7);opacity:.72}.chest.reward{background:linear-gradient(180deg,#a77826,#684419);border-color:#e4b74e}.result{font-weight:700;line-height:1.4;margin:8px 0;color:#f6d47f}
 .player-dot{width:18px;height:18px;background:#168bff;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #168bff44}
 @media(min-width:650px){.panel{max-height:35%}}
 </style></head>
@@ -27,7 +27,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
  <div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>50 m²</b><small>Velikost pole</small></div></div>
  <div class="notice" id="hint">Modrý bod je tvoje GPS poloha. Otevřít lze pouze šestiúhelník, ve kterém právě stojíš.</div>
 </section></div>
-<div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">Vyber jednu z devíti truhel. V tomto testovacím režimu se výsledek ukládá jen v tomto telefonu.</p><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
+<div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">Mezi 9 starými truhlami jsou ukryté 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
@@ -36,7 +36,7 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChest=-1,roundDone=false,origin=null,currentCellKey=null;
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null;
 const side=Math.sqrt(2*50/(3*Math.sqrt(3))); // regular hexagon area = 50 m²
 const root3=Math.sqrt(3);
 function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*Math.cos(lat0*Math.PI/180)));return [lat,lon]}
@@ -104,21 +104,53 @@ function startGPS(){
 function openField(key,poly){
  if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}
  if(played.has(key)){ $('hint').textContent='Toto pole už máš prohledané.';return}
- activeCell={key,poly};winningChest=Math.floor(Math.random()*9);roundDone=false;
+ activeCell={key,poly};winningChests=[];
+ while(winningChests.length<3){const n=Math.floor(Math.random()*9);if(!winningChests.includes(n))winningChests.push(n)}
+ roundDone=false;attemptCount=0;roundFound=0;
  $('fieldTitle').textContent='Pole '+key.replace(',',' / ');
- $('result').textContent='';$('chests').innerHTML='';
- for(let i=0;i<9;i++){const b=document.createElement('button');b.className='chest';b.textContent='🧰';b.onclick=()=>chooseChest(i,b);$('chests').appendChild(b)}
+ $('result').textContent='Vyber první truhlu.';
+ $('chests').innerHTML='';
+ for(let i=0;i<9;i++){const button=document.createElement('button');button.className='chest';button.setAttribute('aria-label','Stará truhla '+(i+1));button.innerHTML='<span>🔒</span>';button.onclick=()=>chooseChest(i,button);$('chests').appendChild(button)}
+ $('closeModal').disabled=true;$('closeModal').textContent='Nejdřív dokonči 3 pokusy';
+ updateAttempts();
  $('chestModal').classList.remove('hidden');
 }
-function chooseChest(i,button){
- if(roundDone)return;roundDone=true;played.add(activeCell.key);found++;
- if(i===winningChest){coins+=10;button.textContent='💰';$('result').textContent='🎉 Poklad nalezen! Získáváš 10 mincí.';activeCell.poly.setStyle({color:'#c08b25',fillColor:'#e8b84d',fillOpacity:.45})}
- else{button.textContent='🪵';$('chests').children[winningChest].textContent='💰';$('result').textContent='Tentokrát prázdná truhla. Poklad byl v jiné.';activeCell.poly.setStyle({color:'#7a6842',fillColor:'#9b875b',fillOpacity:.28})}
- for(const b of $('chests').children)b.disabled=true;
- $('coins').textContent=coins;$('found').textContent=found;$('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další otevřeš až po přesunu do jiného pole.';updateActiveCell();
+function updateAttempts(){
+ const dots=$('attempts').querySelectorAll('.attempt-dot');
+ dots.forEach((dot,i)=>{dot.classList.toggle('used',i<attemptCount);dot.textContent=i<attemptCount?'✓':String(i+1)});
 }
-$('closeModal').onclick=()=>$('chestModal').classList.add('hidden');
-$('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal'))$('chestModal').classList.add('hidden')});
+function chooseChest(i,button){
+ if(roundDone||button.disabled)return;
+ attemptCount++;button.disabled=true;button.classList.add('opened');
+ if(winningChests.includes(i)){
+  roundFound++;coins+=10;button.classList.add('reward');button.innerHTML='<span>💰</span>';
+ }else{
+  button.classList.add('empty');button.innerHTML='<span>🪵</span>';
+ }
+ updateAttempts();
+ const remaining=3-attemptCount;
+ if(attemptCount<3){
+  $('result').textContent=winningChests.includes(i)?'Poklad! +10 mincí. Zbývají '+remaining+' pokusy.':'Prázdná truhla. Zbývají '+remaining+' pokusy.';
+  return;
+ }
+ roundDone=true;played.add(activeCell.key);found++;
+ // Reveal remaining contents after the third and final attempt.
+ [...$('chests').children].forEach((chest,index)=>{
+  chest.disabled=true;
+  if(!chest.classList.contains('opened')){
+   chest.classList.add('opened');
+   if(winningChests.includes(index)){chest.classList.add('reward');chest.innerHTML='<span>💰</span>'}
+   else{chest.classList.add('empty');chest.innerHTML='<span>🪵</span>'}
+  }
+ });
+ $('result').textContent='Konec hledání: našel jsi '+roundFound+' ze 3 pokladů a získal '+(roundFound*10)+' mincí.';
+ activeCell.poly.setStyle({color:'#c08b25',fillColor:'#e8b84d',fillOpacity:.35});
+ $('coins').textContent=coins;$('found').textContent=found;
+ $('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další otevřeš až po přesunu do jiného pole.';
+ $('closeModal').disabled=false;$('closeModal').textContent='Zavřít';updateActiveCell();
+}
+$('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden')};
+$('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roundDone)$('chestModal').classList.add('hidden')});
 $('locateBtn').onclick=()=>{if(hasFix&&playerMarker){map.setView(playerMarker.getLatLng(),19);return}startGPS()};
 if(location.protocol!=='https:'&&location.hostname!=='localhost')setStatus('<strong>GPS vyžaduje zabezpečené HTTPS připojení.</strong>');
 else startGPS();

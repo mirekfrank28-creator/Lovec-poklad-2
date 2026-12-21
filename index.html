@@ -13,7 +13,7 @@ header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-i
 .panel{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#172438;border-top:1px solid #35485f;z-index:500;max-height:43%;overflow:auto}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}.status{font-size:13px;color:#b9c6d6;line-height:1.35}.status strong{color:#f5f7fb}.stats{display:flex;gap:8px;margin:9px 0}.stat{flex:1;background:#24354a;border:1px solid #394f68;border-radius:12px;padding:8px 10px}.stat b{display:block;color:#f6c453;font-size:19px}.stat small{color:#b4c0d0;font-size:11px}
 button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:#f6c453;color:#18202b}.secondary{background:#30445c;color:#fff;border:1px solid #52677e}.locate{white-space:nowrap}
-.notice{background:#24374a;border:1px solid #3b5068;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;color:#d4deea}.hidden{display:none!important}
+.notice{background:#24374a;border:1px solid #3b5068;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;color:#d4deea}.cooldown{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 7px;border-radius:20px;background:#573b28;color:#ffd28a;font-size:11px;font-weight:800}.hidden{display:none!important}
 .leaflet-container{font:14px system-ui,sans-serif}.leaflet-control-attribution{font-size:9px!important}
 .modal{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:flex-end;justify-content:center}.sheet{width:min(100%,560px);background:#172438;border:1px solid #40536a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005}.attempts{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#d9e2ed;font-size:13px;font-weight:700}.attempt-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#40536a;color:#fff;border:1px solid #71839a}.attempt-dot.used{background:#f6c453;color:#172438;border-color:#f6c453}.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.chest{position:relative;min-height:78px;padding:0;border:2px solid #573719;border-radius:12px 12px 9px 9px;background:linear-gradient(180deg,#9b622d 0%,#74421f 48%,#4e2c18 49%,#875126 100%);box-shadow:inset 0 3px 0 #d59a55,inset 0 -5px 0 #3c2417,0 4px 0 #241a15;color:#ffdf91;font-size:25px;text-shadow:0 2px 2px #321b0d;overflow:hidden}.chest:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:25px;border:2px solid #603918;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c18442,#8b5429);box-shadow:inset 0 2px 0 #e0ad68}.chest:after{content:"";position:absolute;z-index:1;left:calc(50% - 5px);top:28px;width:10px;height:13px;border-radius:2px;background:linear-gradient(90deg,#f8d77a,#a86a20,#f8d77a);box-shadow:0 0 0 1px #603918}.chest span{position:relative;z-index:2;display:block;margin-top:27px}.chest:disabled{opacity:1}.chest.opened{background:linear-gradient(#5b4938,#352a22);border-color:#34261b;box-shadow:inset 0 3px 8px #1a120d}.chest.opened:before,.chest.opened:after{display:none}.chest.empty{filter:grayscale(.7);opacity:.72}.chest.reward{background:linear-gradient(180deg,#a77826,#684419);border-color:#e4b74e}.result{font-weight:700;line-height:1.4;margin:8px 0;color:#f6d47f}
 .player-dot{width:18px;height:18px;background:#168bff;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #168bff44}
@@ -36,12 +36,25 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null;
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null,cooldowns={};
+const COOLDOWN_MS=12*60*60*1000;
+try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
+try{const saved=JSON.parse(localStorage.getItem('lovecGridOrigin')||'null');if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon))origin=saved}catch(e){}
+function saveCooldowns(){try{localStorage.setItem('lovecCooldowns',JSON.stringify(cooldowns))}catch(e){}}
+function remainingMs(key){return Math.max(0,(cooldowns[key]||0)-Date.now())}
+function formatRemaining(ms){const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return h+' h '+String(m).padStart(2,'0')+' min '+String(s).padStart(2,'0')+' s'}
+function refreshCooldownDisplay(){
+ if(!currentCellKey)return;
+ const left=remainingMs(currentCellKey);
+ if(left>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(left)+'</span>.'}
+ else if(hasFix&&!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
+ updateActiveCell();
+}
 const side=Math.sqrt(2*50/(3*Math.sqrt(3))); // regular hexagon area = 50 m²
 const root3=Math.sqrt(3);
 function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*Math.cos(lat0*Math.PI/180)));return [lat,lon]}
 function drawGrid(lat,lon){
- origin={lat,lon};
+ if(!origin){origin={lat,lon};try{localStorage.setItem('lovecGridOrigin',JSON.stringify(origin))}catch(e){}}
  gridLayers.forEach(layer=>map.removeLayer(layer));gridLayers=[];
  for(let r=-12;r<=12;r++)for(let q=-12;q<=12;q++){
   const x=root3*side*(q+r/2),y=1.5*side*r;
@@ -50,7 +63,7 @@ function drawGrid(lat,lon){
   for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;pts.push(localToLatLng(x+side*Math.cos(a),y+side*Math.sin(a),origin.lat,origin.lon))}
   const poly=L.polygon(pts,{color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:.10,interactive:true});
   poly.bindTooltip('Pole '+key+' · 50 m²',{direction:'center',sticky:true});
-  poly.on('click',()=>{if(key!==currentCellKey){$('hint').textContent='Toto pole není pod tebou. Přesuň se do něj, aby se odemklo.';return}openField(key,poly)});
+  poly.on('click',()=>{if(key!==currentCellKey){$('hint').textContent='Toto pole není pod tebou. Přesuň se do něj, aby se odemklo.';return}if(remainingMs(key)>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(remainingMs(key))+'</span>.';return}openField(key,poly)});
   poly.addTo(map);gridLayers.push({key,poly});
  }
 }
@@ -66,12 +79,12 @@ function getCurrentCellKey(lat,lon){
 function updateActiveCell(){
  gridLayers.forEach(({key,poly})=>{
   const active=key===currentCellKey;
-  const opened=played.has(key);
+  const opened=remainingMs(key)>0;
   poly.setStyle(active
-   ? {color:'#087fce',weight:3,fillColor:'#168bff',fillOpacity:.35}
+   ? opened ? {color:'#c07b32',weight:3,fillColor:'#c07b32',fillOpacity:.30} : {color:'#087fce',weight:3,fillColor:'#168bff',fillOpacity:.35}
    : opened ? {color:'#c08b25',weight:1,fillColor:'#e8b84d',fillOpacity:.22}
    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:.10});
-  poly.setTooltipContent(active?'Tady stojíš · pole 50 m²'+(opened?' · prohledáno':' · můžeš otevřít'):'Pole '+key+' · 50 m²');
+  poly.setTooltipContent('Pole '+key+' · 50 m²'+(opened?' · obnoví se za '+formatRemaining(remainingMs(key)):'') );
  });
 }
 function setStatus(text){$('gpsStatus').innerHTML=text}
@@ -84,12 +97,12 @@ function onPosition(pos){
  if(accuracyCircle)map.removeLayer(accuracyCircle);
  accuracyCircle=L.circle([lat,lon],{radius:accuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
  setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m');
- if(!origin){drawGrid(lat,lon);map.setView([lat,lon],19)}
+ if(!origin){drawGrid(lat,lon);map.setView([lat,lon],19)}else if(gridLayers.length===0){drawGrid(origin.lat,origin.lon)}
  currentCellKey=getCurrentCellKey(lat,lon);
  updateActiveCell();
  if(map.getCenter().distanceTo(L.latLng(lat,lon))>35){map.panTo([lat,lon],{animate:true})}
  if(accuracy>8)$('hint').textContent='GPS má přesnost '+Math.round(accuracy)+' m. Pro přesné určení malého pole zkus otevřené prostranství.';
- else if(!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
+ else refreshCooldownDisplay();
 }
 function onError(err){
  const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
@@ -103,7 +116,7 @@ function startGPS(){
 }
 function openField(key,poly){
  if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}
- if(played.has(key)){ $('hint').textContent='Toto pole už máš prohledané.';return}
+ if(remainingMs(key)>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(remainingMs(key))+'</span>.';return}
  activeCell={key,poly};winningChests=[];
  while(winningChests.length<3){const n=Math.floor(Math.random()*9);if(!winningChests.includes(n))winningChests.push(n)}
  roundDone=false;attemptCount=0;roundFound=0;
@@ -133,7 +146,7 @@ function chooseChest(i,button){
   $('result').textContent=winningChests.includes(i)?'Poklad! +10 mincí. Zbývají '+remaining+' pokusy.':'Prázdná truhla. Zbývají '+remaining+' pokusy.';
   return;
  }
- roundDone=true;played.add(activeCell.key);found++;
+ roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;
  // Reveal remaining contents after the third and final attempt.
  [...$('chests').children].forEach((chest,index)=>{
   chest.disabled=true;
@@ -146,7 +159,7 @@ function chooseChest(i,button){
  $('result').textContent='Konec hledání: našel jsi '+roundFound+' ze 3 pokladů a získal '+(roundFound*10)+' mincí.';
  activeCell.poly.setStyle({color:'#c08b25',fillColor:'#e8b84d',fillOpacity:.35});
  $('coins').textContent=coins;$('found').textContent=found;
- $('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další otevřeš až po přesunu do jiného pole.';
+ $('hint').innerHTML='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další hledání bude možné za <span class="cooldown">12 h</span>.';
  $('closeModal').disabled=false;$('closeModal').textContent='Zavřít';updateActiveCell();
 }
 $('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden')};
@@ -154,5 +167,6 @@ $('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roun
 $('locateBtn').onclick=()=>{if(hasFix&&playerMarker){map.setView(playerMarker.getLatLng(),19);return}startGPS()};
 if(location.protocol!=='https:'&&location.hostname!=='localhost')setStatus('<strong>GPS vyžaduje zabezpečené HTTPS připojení.</strong>');
 else startGPS();
+setInterval(refreshCooldownDisplay,1000);
 })();
 </script></body></html>

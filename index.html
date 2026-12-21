@@ -37,7 +37,8 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,att
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
 let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
-const GRID_ANCHOR={lat:49.75,lon:15.5};\nconst GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
+const GRID_ANCHOR={lat:49.75,lon:15.5};
+const GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
 const COOLDOWN_MS=12*60*60*1000;
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
 

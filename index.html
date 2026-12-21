@@ -99,9 +99,18 @@ function updateActiveCell(){
    ? {color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20}
    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:0});
   if(opened){
-   poly.setTooltipContent('<div class="hex-countdown"><strong>'+formatRemaining(left)+'</strong><small>do znovuotevření</small></div>');
+   const label='<div class="hex-countdown"><strong>'+formatRemaining(left)+'</strong><small>do znovuotevření</small></div>';
+   if(!poly._cooldownLabel){
+    poly.unbindTooltip();
+    poly.bindTooltip(label,{permanent:true,direction:'center',offset:[0,0],opacity:1,interactive:false,className:'hex-countdown-tooltip'});
+    poly._cooldownLabel=true;
+   }else poly.setTooltipContent(label);
    if(!poly.isTooltipOpen())poly.openTooltip();
-  }else if(poly.isTooltipOpen())poly.closeTooltip();
+  }else if(poly._cooldownLabel){
+   poly.unbindTooltip();
+   poly.bindTooltip('Pole '+key+' · 250 m²',{direction:'center',sticky:true});
+   poly._cooldownLabel=false;
+  }
  });
 }
 function setStatus(text){}

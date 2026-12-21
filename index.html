@@ -84,8 +84,12 @@ function onPosition(pos){
  if(accuracyCircle)map.removeLayer(accuracyCircle);
  accuracyCircle=L.circle([lat,lon],{radius:accuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
  setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m');
- if(!window.gridReady){drawGrid(lat,lon);window.gridReady=true;map.setView([lat,lon],19)}
- else if(map.getCenter().distanceTo(L.latLng(lat,lon))>100){map.panTo([lat,lon],{animate:true})}
+ if(!origin){drawGrid(lat,lon);map.setView([lat,lon],19)}
+ currentCellKey=getCurrentCellKey(lat,lon);
+ updateActiveCell();
+ if(map.getCenter().distanceTo(L.latLng(lat,lon))>35){map.panTo([lat,lon],{animate:true})}
+ if(accuracy>8)$('hint').textContent='GPS má přesnost '+Math.round(accuracy)+' m. Pro přesné určení malého pole zkus otevřené prostranství.';
+ else if(!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
 }
 function onError(err){
  const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
@@ -98,6 +102,7 @@ function startGPS(){
  if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 }
 function openField(key,poly){
+ if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}
  if(played.has(key)){ $('hint').textContent='Toto pole už máš prohledané.';return}
  activeCell={key,poly};winningChest=Math.floor(Math.random()*9);roundDone=false;
  $('fieldTitle').textContent='Pole '+key.replace(',',' / ');

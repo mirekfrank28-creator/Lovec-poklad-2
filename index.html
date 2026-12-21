@@ -66,18 +66,31 @@ function showRewardCard(item){
  const card=$('rewardCard'),rarity=LOVEC_CATALOG.rarity[item.rarity]||{label:item.rarity};
  card.innerHTML='<div class="reward-loading">Načítám obrázek předmětu…</div><div class="reward-name">'+escapeHTML(item.name)+'</div><div class="reward-meta"><span class="reward-chip '+escapeHTML(item.rarity)+'">'+escapeHTML(rarity.label)+'</span><span class="reward-chip">+'+Number(item.xp||0)+' XP</span><span class="reward-chip">'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>';
  card.classList.add('visible');
+ const loading=card.querySelector('.reward-loading');
  const img=document.createElement('img');img.className='reward-art';img.alt=item.name;img.loading='eager';
- const query=(item.name+' '+(item.collectionName||'collectible')).replace(/[()]/g,' ');
- const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('filetype:bitmap '+query)+'&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*';
- fetch(api).then(r=>r.json()).then(data=>{
-  const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
-  const info=pages[0]&&pages[0].imageinfo&&pages[0].imageinfo[0];
-  if(!info||!info.thumburl)throw new Error('Image not found');
-  img.src=info.thumburl;
-  const loading=card.querySelector('.reward-loading');if(loading)loading.replaceWith(img);
- }).catch(()=>{
-  const loading=card.querySelector('.reward-loading');if(loading)loading.textContent='Obrázek se nepodařilo načíst. Název předmětu a jeho parametry jsou zobrazené níže.';
- });
+ let finished=false;
+ function showImage(url){
+  if(finished||!url)return;
+  img.onload=()=>{if(finished)return;finished=true;const current=card.querySelector('.reward-loading');if(current)current.replaceWith(img)};
+  img.onerror=()=>{img.removeAttribute('src');tryCommons()};
+  img.src=url;
+ }
+ function tryCommons(){
+  if(finished)return;
+  const terms=[item.name,item.name+' '+(item.collectionName||'')].filter(Boolean);
+  const search=(term)=>'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(term)+'&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=700&format=json&origin=*';
+  fetch(search(terms[0])).then(r=>{if(!r.ok)throw Error('Commons');return r.json()}).then(data=>{
+   const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
+   const info=pages.map(p=>p.imageinfo&&p.imageinfo[0]).find(x=>x&&(x.thumburl||x.url));
+   if(info)showImage(info.thumburl||info.url);else throw Error('No Commons image');
+  }).catch(()=>{if(!finished&&loading&&loading.isConnected)loading.textContent='Obrázek tohoto předmětu se nepodařilo dohledat. Název a parametry předmětu jsou uvedené níže.'});
+ }
+ // First try the Czech Wikipedia page thumbnail, then Wikimedia Commons.
+ const wiki='https://cs.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(item.name.replace(/ /g,'_'));
+ fetch(wiki).then(r=>{if(!r.ok)throw Error('Wikipedia page missing');return r.json()}).then(data=>{
+  const url=data&&data.thumbnail&&data.thumbnail.source;
+  if(url)showImage(url);else tryCommons();
+ }).catch(tryCommons);
 }
 function openInfo(which){
  const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});
@@ -301,7 +314,7 @@ function chooseChest(i,button){
  // End the round without revealing any unopened chests.
  // Only the three selected chests keep their discovered contents visible.
  [...$('chests').children].forEach(chest=>{chest.disabled=true;});
- $('result').textContent='Konec hledání: získal jsi '+roundFound+' předmětů. Celkem máš '+inventory.length+' předmětů a '+totalXP()+' XP.';
+ $('result').textContent='Konec hledání: získal jsi '+roundFound+' '+(roundFound===1?'předmět':roundFound>=2&&roundFound<=4?'předměty':'předmětů')+'. Celkem máš '+inventory.length+' '+(inventory.length===1?'předmět':inventory.length>=2&&inventory.length<=4?'předměty':'předmětů')+' a '+totalXP()+' XP.';
  activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
  $('found').textContent=found;updateInventoryStats();
  $('hint').innerHTML='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další hledání bude možné za <span class="cooldown">12 h</span>.';

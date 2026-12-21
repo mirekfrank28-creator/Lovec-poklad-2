@@ -133,11 +133,11 @@ function loadCatalogPhoto(item,img,fallback){
  const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('filetype:bitmap '+query)+'&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*';
  fetch(api).then(r=>{if(!r.ok)throw new Error('Commons HTTP '+r.status);return r.json()}).then(data=>{
   const pages=Object.values(data.query&&data.query.pages||{});
-  const candidates=pages.filter(p=>p.imageinfo&&p.imageinfo[0]&&/^image\\/(jpeg|png|webp)$/i.test(p.imageinfo[0].mime||''));
+  const candidates=pages.filter(p=>p.imageinfo&&p.imageinfo[0]&&/^image\/(jpeg|png|webp)$/i.test(p.imageinfo[0].mime||''));
   if(!candidates.length)return;
   const preferred=candidates.find(p=>String(p.title||'').toLowerCase().includes(String(item.name||'').toLowerCase().split(' ')[0]))||candidates[0];
   const url=preferred.imageinfo[0].thumburl||preferred.imageinfo[0].url;
-  if(!url||!/^https:\\/\\//i.test(url))return;
+  if(!url||!/^https:\/\//i.test(url))return;
   cache[item.id]=url;try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
   if(img.isConnected&&img.dataset.itemId===item.id)img.src=url;
  }).catch(()=>{});

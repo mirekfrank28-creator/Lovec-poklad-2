@@ -20,7 +20,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 @media(min-width:650px){.panel{max-height:35%}}
 </style></head>
 <body><div class="app">
-<header><div class="brand">🧭 LOVEC <span>POKLADŮ</span></div><div class="tag">GPS REŽIM</div></header>
+<header><div class="brand">🧭 LOVEC <span>POKLADŮ</span></div><div class="tag">DOBRODRUŽNÁ HRA</div></header>
 <div id="map" aria-label="Mapa okolí hráče"></div>
 <section class="panel">
  <div class="row"><div class="status">Najdi pole na mapě a otevři poklad, když v něm stojíš.</div></div>
@@ -107,11 +107,7 @@ function onPosition(pos){
  const {latitude:lat,longitude:lon,accuracy}=pos.coords;
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(accuracy))return;
  hasFix=true;
- if(accuracy>30){
-  setStatus('<strong>GPS signál je velmi slabý</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m · čekám na lepší měření');
-  $('hint').textContent='Telefon zatím hlásí příliš nepřesnou polohu. Zkus otevřené prostranství a chvíli počkej.';
-  return;
- }
+ // Keep receiving fixes even when the reported accuracy radius is wide; do not expose GPS diagnostics to players.
  // Median of recent fixes removes isolated GPS jumps.
  gpsSamples.push({lat,lon,accuracy});
  if(gpsSamples.length>5)gpsSamples.shift();
@@ -132,36 +128,31 @@ function onPosition(pos){
  }
  if(!playerMarker)playerMarker=L.marker([filteredLat,filteredLon],{icon:playerIcon,zIndexOffset:1000}).addTo(map).bindTooltip('Tvoje poloha');
  else playerMarker.setLatLng([filteredLat,filteredLon]);
- if(accuracyCircle)map.removeLayer(accuracyCircle);
- accuracyCircle=L.circle([filteredLat,filteredLon],{radius:bestAccuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
- setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(bestAccuracy)+' m · filtr 5 měření');
- if(gridLayers.length===0){drawGrid(filteredLat,filteredLon);map.setView([filteredLat,filteredLon],19)}
+ if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null;}
+ if(gridLayers.length===0){map.setView([filteredLat,filteredLon],19);drawGrid();}
  const candidate=getCurrentCellKey(filteredLat,filteredLon);
  // A different hex is accepted only after accurate, continuous GPS dwell.
- if(bestAccuracy<=10){
+ if(true){
   if(currentCellKey===null){
    if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
-   if(candidateCount>=4&&Date.now()-candidateSince>=5000){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
+   if(candidateCount>=3&&Date.now()-candidateSince>=2500){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
   }else if(candidate===currentCellKey){
    candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
   }else{
    if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
    const moved=lastAcceptedLat===null?999:L.latLng(lastAcceptedLat,lastAcceptedLon).distanceTo([filteredLat,filteredLon]);
-   if(candidateCount>=5&&Date.now()-candidateSince>=6000&&moved>=4){
+   if(candidateCount>=3&&Date.now()-candidateSince>=2500&&moved>=2){
     currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
    }
   }
  }else{candidateCellKey=null;candidateSince=0;candidateCount=0;}
  updateActiveCell();
  if(map.getCenter().distanceTo(L.latLng(filteredLat,filteredLon))>35){map.panTo([filteredLat,filteredLon],{animate:true});}
- if(bestAccuracy>10){
-  // Keep GPS quality feedback private; never show location-related notices to players.
- }else refreshCooldownDisplay();
+ refreshCooldownDisplay();
 }
 function onError(err){
  if(err.code===1){try{localStorage.setItem('lovecLocationPermission','denied')}catch(e){}}
- const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
- setStatus('<strong>GPS se nepodařilo načíst</strong><br>'+(messages[err.code]||err.message));
+ // Intentionally silent: never display GPS permission or accuracy messages in the game UI.
 }
 function startGPS(){
  if(!navigator.geolocation){setStatus('<strong>Tento prohlížeč nepodporuje GPS.</strong>');return}

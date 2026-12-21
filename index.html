@@ -174,10 +174,10 @@ function loadCatalogPhoto(item,img,fallback){
   const pages=Object.values(data.query&&data.query.pages||{});
   const candidates=pages.filter(p=>p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url));
   if(!candidates.length)throw new Error('No matching photo');
-  const terms=String(item.name||query).toLowerCase().split(/\\s+/).filter(w=>w.length>2);
+  const terms=String(item.name||query).toLowerCase().split(/\s+/).filter(w=>w.length>2);
   const preferred=candidates.find(p=>terms.some(w=>String(p.title||'').toLowerCase().includes(w)))||candidates[0];
   const url=preferred.imageinfo[0].thumburl||preferred.imageinfo[0].url;
-  if(!url||!/^https:\\/\\//i.test(url))throw new Error('Invalid photo URL');
+  if(!url||!/^https:\/\/\//i.test(url))throw new Error('Invalid photo URL');
   cache[item.id]=url;try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
   useUrl(url);
  }).catch(()=>{});

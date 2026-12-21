@@ -63,24 +63,53 @@ function rollItem(){
  return pool[Math.floor(Math.random()*pool.length)];
 }
 function awardItem(){const source=rollItem();const item={...source,obtainedAt:Date.now()};inventory.push(item);saveInventory();updateInventoryStats();return item}
+function rewardArtwork(item){
+ const id=item.collectionId||'';
+ const common='<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f8e6b2"/><stop offset=".48" stop-color="#bd9146"/><stop offset="1" stop-color="#62451f"/></linearGradient><linearGradient id="paint" x2="0" y2="1"><stop stop-color="#f4d18a"/><stop offset="1" stop-color="#a96b2c"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs><ellipse cx="320" cy="340" rx="190" ry="20" fill="#020914" opacity=".5" filter="url(#shadow)"/>';
+ const car='<g stroke="#172235" stroke-width="9" stroke-linejoin="round"><path d="M105 270 L145 226 Q164 205 208 198 L265 142 Q286 124 330 124 L420 133 Q449 138 472 173 L514 222 Q545 234 555 263 L548 293 L95 293 Z" fill="url(#paint)"/><path d="M235 195 L281 151 Q295 139 326 140 L365 143 L365 198 Z" fill="#a9c5d5" stroke="#30465b" stroke-width="7"/><path d="M382 144 L417 149 Q438 154 455 181 L468 199 L382 199 Z" fill="#a9c5d5" stroke="#30465b" stroke-width="7"/><path d="M115 260 H535" fill="none" stroke="#f8dca1" stroke-width="7"/><circle cx="205" cy="291" r="43" fill="#111923"/><circle cx="205" cy="291" r="21" fill="url(#metal)"/><circle cx="445" cy="291" r="43" fill="#111923"/><circle cx="445" cy="291" r="21" fill="url(#metal)"/></g>';
+ const train='<g stroke="#172235" stroke-width="9" stroke-linejoin="round"><path d="M125 286 V196 Q125 177 147 177 H385 Q413 177 424 199 L470 286 Z" fill="url(#paint)"/><path d="M155 194 H235 V247 H155 Z M252 194 H330 V247 H252 Z M348 194 H390 L423 247 H348 Z" fill="#9eb8c9" stroke="#30465b" stroke-width="7"/><path d="M110 286 H520 V309 H110 Z" fill="#48586a"/><circle cx="210" cy="310" r="28" fill="#101923"/><circle cx="210" cy="310" r="12" fill="url(#metal)"/><circle cx="405" cy="310" r="28" fill="#101923"/><circle cx="405" cy="310" r="12" fill="url(#metal)"/><path d="M150 177 L178 125 H245 L267 177 M285 177 V112 H335 V177" fill="#9b6536"/></g>';
+ const stamp='<g transform="translate(165 78)"><path d="M0 24 Q0 0 24 0 H286 Q310 0 310 24 V220 Q310 244 286 244 H24 Q0 244 0 220 Z" fill="#e9dfc5" stroke="#d4ae58" stroke-width="13" stroke-dasharray="1 13" stroke-linecap="round"/><rect x="22" y="22" width="266" height="200" rx="5" fill="#18324a" stroke="#b48b45" stroke-width="5"/><path d="M50 165 H260 M68 145 L100 118 H215 L244 145 V168 H68 Z" fill="#c38b4c" stroke="#f3d89a" stroke-width="6"/><circle cx="110" cy="172" r="18" fill="#101923"/><circle cx="215" cy="172" r="18" fill="#101923"/><path d="M90 118 L115 83 H185 L212 118" fill="none" stroke="#f3d89a" stroke-width="8"/><text x="155" y="54" text-anchor="middle" fill="#f3d89a" font-size="18" font-weight="800" letter-spacing="4">ČESKOSLOVENSKO</text></g>';
+ const coin='<g><circle cx="320" cy="218" r="139" fill="url(#metal)" stroke="#f8e7b5" stroke-width="10"/><circle cx="320" cy="218" r="119" fill="#8a672f" stroke="#e8c77d" stroke-width="5"/><circle cx="320" cy="218" r="98" fill="none" stroke="#f5d995" stroke-width="3" stroke-dasharray="5 8"/><path d="M320 137 L344 190 L401 198 L359 237 L369 294 L320 267 L271 294 L281 237 L239 198 L296 190 Z" fill="#e8c77d" stroke="#6b4a21" stroke-width="5"/></g>';
+ const watch='<g><circle cx="320" cy="220" r="126" fill="#26394d" stroke="url(#metal)" stroke-width="24"/><circle cx="320" cy="220" r="98" fill="#e5e0d0" stroke="#8e7448" stroke-width="7"/><circle cx="320" cy="220" r="8" fill="#9b7138"/><path d="M320 220 L320 151 M320 220 L374 245" stroke="#26394d" stroke-width="9" stroke-linecap="round"/><path d="M320 89 V111 M451 220 H429 M320 351 V329 M189 220 H211" stroke="#b58a43" stroke-width="8"/><path d="M278 60 H362 L350 104 H290 Z M278 380 H362 L350 336 H290 Z" fill="#9a7441" stroke="#e4c47d" stroke-width="6"/></g>';
+ const plane='<g stroke="#172235" stroke-width="9" stroke-linejoin="round" fill="url(#paint)"><path d="M305 90 L345 90 L366 205 L505 259 Q526 269 514 289 L500 302 L358 265 L345 340 L390 370 L382 390 L320 366 L258 390 L250 370 L295 340 L282 265 L140 302 L126 289 Q114 269 135 259 L274 205 Z"/></g>';
+ const ship='<g stroke="#172235" stroke-width="9" stroke-linejoin="round"><path d="M110 278 H530 L465 342 Q320 385 175 342 Z" fill="#8c5833"/><path d="M185 278 V168 H270 V278 M290 278 V130 H365 V278 M382 278 V190 H448 V278" fill="#e7d6b1"/><path d="M228 168 V92 L290 168 M328 130 V55 L398 130" fill="#b9c9d2" stroke="#f2e4c5" stroke-width="7"/><path d="M90 360 Q145 340 200 360 T310 360 T420 360 T550 360" fill="none" stroke="#6ba0b8" stroke-width="12"/></g>';
+ const shoe='<g stroke="#172235" stroke-width="10" stroke-linejoin="round"><path d="M118 267 Q170 253 213 205 L274 133 Q298 116 319 145 L362 201 Q405 245 487 251 Q528 256 536 293 L530 318 H120 Q93 301 118 267Z" fill="url(#paint)"/><path d="M270 151 L322 213 M300 137 L350 198 M330 148 L377 208" stroke="#f5e8ca" stroke-width="12"/><path d="M110 294 H535 V322 H120 Q95 316 110 294Z" fill="#eee7d9"/></g>';
+ const camera='<g><rect x="125" y="137" width="390" height="230" rx="30" fill="#28394a" stroke="url(#metal)" stroke-width="14"/><path d="M205 137 L235 98 H340 L370 137" fill="#52667a" stroke="#c6a05b" stroke-width="10"/><circle cx="320" cy="252" r="100" fill="#111d2b" stroke="#d7b66f" stroke-width="15"/><circle cx="320" cy="252" r="67" fill="#477087" stroke="#b6d2d8" stroke-width="8"/><circle cx="320" cy="252" r="34" fill="#101827"/><circle cx="430" cy="176" r="13" fill="#e7c77f"/></g>';
+ const bird='<g stroke="#172235" stroke-width="8" stroke-linejoin="round"><path d="M145 260 Q190 150 305 172 Q360 110 448 151 Q402 190 384 226 Q454 237 495 294 Q412 284 360 265 Q296 329 205 302 Z" fill="url(#paint)"/><path d="M298 181 Q260 245 212 277 Q310 282 373 224" fill="#d9e3e5" stroke="#f5e5c4" stroke-width="7"/><path d="M444 162 L510 178 L453 195" fill="#c68c48"/><circle cx="412" cy="174" r="8" fill="#101827" stroke="none"/></g>';
+ const animal='<g stroke="#172235" stroke-width="9" stroke-linejoin="round"><path d="M140 275 Q150 208 220 205 L260 151 L300 190 Q355 163 401 202 L452 178 L462 231 Q511 259 490 310 H180 Q135 315 140 275Z" fill="url(#paint)"/><path d="M210 296 L205 350 M420 296 L432 350" stroke="#b8894b" stroke-width="22"/><path d="M148 245 Q90 220 95 177" fill="none" stroke="#b8894b" stroke-width="15"/><circle cx="420" cy="230" r="8" fill="#101827" stroke="none"/></g>';
+ const gem='<g><path d="M320 72 L465 160 L420 330 L320 374 L220 330 L175 160 Z" fill="#69a9bb" stroke="#d8eff1" stroke-width="12"/><path d="M320 72 L320 374 M175 160 H465 M220 330 L320 160 L420 330 M175 160 L320 160 L465 160" fill="none" stroke="#d8eff1" stroke-width="8" opacity=".8"/><path d="M320 72 L465 160 L320 160 Z" fill="#c8f0ed" opacity=".7"/></g>';
+ const football='<g><circle cx="320" cy="220" r="142" fill="#f1eee5" stroke="#172235" stroke-width="11"/><path d="M320 130 L375 170 L354 235 L286 235 L265 170 Z M178 200 L230 164 L265 170 L286 235 L245 290 L190 275 Z M462 200 L410 164 L375 170 L354 235 L395 290 L450 275 Z M245 290 L286 235 L354 235 L395 290 L365 345 L275 345 Z" fill="#263344" stroke="#172235" stroke-width="8"/></g>';
+ const vinyl='<g><circle cx="320" cy="220" r="145" fill="#151c27" stroke="#b88d4b" stroke-width="10"/><circle cx="320" cy="220" r="112" fill="none" stroke="#657080" stroke-width="3"/><circle cx="320" cy="220" r="80" fill="none" stroke="#657080" stroke-width="3"/><circle cx="320" cy="220" r="48" fill="#d7b66f"/><circle cx="320" cy="220" r="8" fill="#172438"/></g>';
+ const instrument='<g stroke="#172235" stroke-width="10" stroke-linejoin="round"><path d="M320 95 Q350 140 325 198 Q290 240 340 270 Q370 300 330 350 Q280 380 250 340 Q220 300 260 265 Q290 235 255 200 Q225 155 260 110 Q290 75 320 95Z" fill="url(#paint)"/><path d="M305 100 L305 350" stroke="#f2dfb6" stroke-width="7"/><path d="M255 220 H350" stroke="#f2dfb6" stroke-width="6"/></g>';
+ const tech='<g stroke="#172235" stroke-width="10" stroke-linejoin="round"><rect x="205" y="75" width="230" height="300" rx="28" fill="#303f51" stroke="url(#metal)" stroke-width="12"/><rect x="228" y="105" width="184" height="220" rx="10" fill="#8eb4b6"/><path d="M252 135 H388 V294 H252 Z" fill="#25394b"/><circle cx="320" cy="350" r="10" fill="#d8bd7a"/></g>';
+ const space='<g stroke="#172235" stroke-width="9" stroke-linejoin="round"><path d="M320 78 Q385 170 370 280 L320 350 L270 280 Q255 170 320 78Z" fill="url(#paint)"/><path d="M275 238 L180 310 L270 300 M365 238 L460 310 L370 300" fill="#9db9c9"/><circle cx="320" cy="214" r="31" fill="#8bb4c9" stroke="#f4e3bf" stroke-width="8"/><path d="M300 350 L320 385 L340 350" fill="#d2a75a"/></g>';
+ const generic='<g><path d="M320 78 L445 151 L445 290 L320 365 L195 290 L195 151 Z" fill="url(#metal)" stroke="#f6e2b2" stroke-width="10"/><path d="M320 112 L408 164 V270 L320 322 L232 270 V164 Z" fill="#29435b" stroke="#f1d89d" stroke-width="6"/><path d="M270 220 H370 M320 170 V270" stroke="#f4dba4" stroke-width="12" stroke-linecap="round"/></g>';
+ let art=generic;
+ if(['ferrari','lamborghini','porsche','supercars','classic-cars'].includes(id))art=car;
+ else if(id==='trains')art=train;
+ else if(id==='stamps')art=stamp;
+ else if(id==='coins')art=coin;
+ else if(id==='watches')art=watch;
+ else if(id==='aircraft')art=plane;
+ else if(id==='ships')art=ship;
+ else if(id==='sneakers')art=shoe;
+ else if(id==='cameras')art=camera;
+ else if(id==='birds')art=bird;
+ else if(['mammals','dogs','cats'].includes(id))art=animal;
+ else if(id==='minerals')art=gem;
+ else if(id==='football'||id==='hockey')art=football;
+ else if(id==='vinyl')art=vinyl;
+ else if(id==='instruments')art=instrument;
+ else if(id==='technology')art=tech;
+ else if(id==='spacecraft')art=space;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="'+escapeHTML(item.name)+'">'+common+'<rect x="0" y="0" width="640" height="440" fill="none"/>'+art+'</svg>';
+ return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+}
 function showRewardCard(item){
- const card=$('rewardCard'),rarity=LOVEC_CATALOG.rarity[item.rarity]||{label:item.rarity};
- const symbols={ferrari:'🏎️',lamborghini:'🏎️',porsche:'🏎️',supercars:'🏎️',birds:'🦜',motorcycles:'🏍️',hockey:'🏒',football:'⚽',watches:'⌚',stamps:'✉️',coins:'🪙',mammals:'🦊',dogs:'🐕',cats:'🐈',minerals:'💎',trains:'🚂',aircraft:'✈️',ships:'🚢',sneakers:'👟',cameras:'📷',instruments:'🎻',vinyl:'💿',spacecraft:'🚀',technology:'🎮'};
- const symbol=symbols[item.collectionId]||'🏆';
- card.innerHTML='<div class="reward-card-top"><span>LOVEC POKLADŮ</span><span>'+escapeHTML(rarity.label)+'</span></div><div class="reward-art-wrap"><div class="reward-art-fallback" aria-hidden="true">'+symbol+'</div></div><div class="reward-card-name">'+escapeHTML(item.name)+'</div><div class="reward-card-bottom"><span class="rarity">'+escapeHTML(rarity.label)+'</span><span class="xp">+'+Number(item.xp||0)+' XP</span><span>'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>';
+ const card=$('rewardCard'),rarity=LOVEC_CATALOG.rarity[item.rarity]||{label:item.rarity||'Common'};
+ const rarityClass=escapeHTML(item.rarity||'common');
+ card.innerHTML='<div class="reward-card-top"><span>LOVEC POKLADŮ</span><span>'+escapeHTML(rarity.label)+'</span></div><div class="reward-art-wrap"><img class="reward-art" alt="'+escapeHTML(item.name)+'" src="'+rewardArtwork(item)+'"></div><div class="reward-card-name">'+escapeHTML(item.name)+'</div><div class="reward-card-bottom"><span class="rarity '+rarityClass+'">'+escapeHTML(rarity.label)+'</span><span class="xp">+'+Number(item.xp||0)+' XP</span><span>'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>';
  card.classList.add('visible');
- // Replace the collection symbol only when a real image loads successfully.
- const wrap=card.querySelector('.reward-art-wrap');
- const img=document.createElement('img');img.className='reward-art';img.alt=item.name;img.loading='eager';
- const term=item.name+' '+(item.collectionName||'');
- const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(term)+'&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=900&format=json&origin=*';
- fetch(url).then(r=>{if(!r.ok)throw Error('image search');return r.json()}).then(data=>{
-  const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
-  const info=pages.map(p=>p.imageinfo&&p.imageinfo[0]).find(x=>x&&(x.thumburl||x.url));
-  if(!info)return;
-  img.onload=()=>{const fallback=wrap.querySelector('.reward-art-fallback');if(fallback)fallback.remove();wrap.appendChild(img)};
-  img.src=info.thumburl||info.url;
- }).catch(()=>{});
 }
 function openInfo(which){
  const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});

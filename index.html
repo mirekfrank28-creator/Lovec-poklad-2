@@ -24,7 +24,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div id="map" aria-label="Mapa okolí hráče"></div>
 <section class="panel">
  <div class="row"><div class="status" id="gpsStatus"><strong>Čekám na GPS polohu…</strong><br>Povol přístup k poloze telefonu.</div><button class="primary locate" id="locateBtn">◎ Moje poloha</button></div>
- <div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>50 m²</b><small>Velikost pole</small></div></div>
+ <div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
  <div class="notice" id="hint">Modrý bod je tvoje GPS poloha. Otevřít lze pouze šestiúhelník, ve kterém právě stojíš.</div>
 </section></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">Mezi 9 starými truhlami jsou ukryté 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
@@ -36,10 +36,10 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,origin=null,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;\nconst GRID_ANCHOR={lat:49.75,lon:15.5};\nconst GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
 const COOLDOWN_MS=12*60*60*1000;
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
-try{const saved=JSON.parse(localStorage.getItem('lovecGridOrigin')||'null');if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon))origin=saved}catch(e){}
+
 function saveCooldowns(){try{localStorage.setItem('lovecCooldowns',JSON.stringify(cooldowns))}catch(e){}}
 function remainingMs(key){return Math.max(0,(cooldowns[key]||0)-Date.now())}
 function formatRemaining(ms){const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return h+' h '+String(m).padStart(2,'0')+' min '+String(s).padStart(2,'0')+' s'}
@@ -50,9 +50,9 @@ function refreshCooldownDisplay(){
  else if(hasFix&&!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
  updateActiveCell();
 }
-const side=Math.sqrt(2*50/(3*Math.sqrt(3))); // regular hexagon area = 50 m²
+const HEX_AREA=250;\nconst side=Math.sqrt(2*HEX_AREA/(3*Math.sqrt(3))); // regular hexagon area = 250 m²
 const root3=Math.sqrt(3);
-function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*Math.cos(lat0*Math.PI/180)));return [lat,lon]}
+function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*GRID_COS));return [lat,lon]}
 function drawGrid(lat,lon){
  if(!origin){origin={lat,lon};try{localStorage.setItem('lovecGridOrigin',JSON.stringify(origin))}catch(e){}}
  gridLayers.forEach(layer=>map.removeLayer(layer));gridLayers=[];
@@ -62,7 +62,7 @@ function drawGrid(lat,lon){
   const pts=[];
   for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;pts.push(localToLatLng(x+side*Math.cos(a),y+side*Math.sin(a),origin.lat,origin.lon))}
   const poly=L.polygon(pts,{color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:.10,interactive:true});
-  poly.bindTooltip('Pole '+key+' · 50 m²',{direction:'center',sticky:true});
+  poly.bindTooltip('Pole '+key+' · 250 m²',{direction:'center',sticky:true});
   poly.on('click',()=>{if(key!==currentCellKey){$('hint').textContent='Toto pole není pod tebou. Přesuň se do něj, aby se odemklo.';return}if(remainingMs(key)>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(remainingMs(key))+'</span>.';return}openField(key,poly)});
   poly.addTo(map);gridLayers.push({key,poly});
  }
@@ -74,7 +74,7 @@ function getCurrentCellKey(lat,lon){
  let q=Math.round(qf),r=Math.round(rf),s=Math.round(-qf-rf);
  const qd=Math.abs(q-qf),rd=Math.abs(r-rf),sd=Math.abs(s+qf+rf);
  if(qd>rd&&qd>sd)q=-r-s;else if(rd>sd)r=-q-s;
- return q+','+r;
+ return '250m:'+q+','+r;
 }
 function updateActiveCell(){
  gridLayers.forEach(({key,poly})=>{
@@ -120,24 +120,23 @@ function onPosition(pos){
  if(accuracyCircle)map.removeLayer(accuracyCircle);
  accuracyCircle=L.circle([filteredLat,filteredLon],{radius:bestAccuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
  setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(bestAccuracy)+' m · filtr 5 měření');
- if(!origin){drawGrid(filteredLat,filteredLon);map.setView([filteredLat,filteredLon],19)}else if(gridLayers.length===0){drawGrid(origin.lat,origin.lon)}
+ if(gridLayers.length===0){drawGrid(filteredLat,filteredLon);map.setView([filteredLat,filteredLon],19)}
  const candidate=getCurrentCellKey(filteredLat,filteredLon);
- // A 50 m² hex is small: only switch fields with a reasonably accurate fix.
+ // A different hex is accepted only after accurate, continuous GPS dwell.
  if(bestAccuracy<=10){
   if(currentCellKey===null){
-   currentCellKey=candidate;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+   if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
+   if(candidateCount>=4&&Date.now()-candidateSince>=5000){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
   }else if(candidate===currentCellKey){
-   candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+   candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
   }else{
-   if(candidateCellKey===candidate)candidateCount++;else{candidateCellKey=candidate;candidateCount=1}
+   if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
    const moved=lastAcceptedLat===null?999:L.latLng(lastAcceptedLat,lastAcceptedLon).distanceTo([filteredLat,filteredLon]);
-   if(candidateCount>=4&&moved>=4.5){
-    currentCellKey=candidate;candidateCellKey=null;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+   if(candidateCount>=5&&Date.now()-candidateSince>=6000&&moved>=4){
+    currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
    }
   }
- }else{
-  candidateCellKey=null;candidateCount=0;
- }
+ }else{candidateCellKey=null;candidateSince=0;candidateCount=0;}
  updateActiveCell();
  if(map.getCenter().distanceTo(L.latLng(filteredLat,filteredLon))>35)map.panTo([filteredLat,filteredLon],{animate:true});
  if(bestAccuracy>10){
@@ -207,6 +206,6 @@ $('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roun
 $('locateBtn').onclick=()=>{if(hasFix&&playerMarker){map.setView(playerMarker.getLatLng(),19);return}startGPS()};
 if(location.protocol!=='https:'&&location.hostname!=='localhost')setStatus('<strong>GPS vyžaduje zabezpečené HTTPS připojení.</strong>');
 else startGPS();
-setInterval(refreshCooldownDisplay,1000);
+setInterval(()=>{if(candidateCellKey&&candidateCellKey!==currentCellKey){const seconds=Math.max(0,6-Math.floor((Date.now()-candidateSince)/1000));$('hint').textContent='Ověřuji novou polohu… ještě '+seconds+' s stabilního signálu.';}else refreshCooldownDisplay()},1000);
 })();
 </script></body></html>

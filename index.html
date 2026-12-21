@@ -231,7 +231,7 @@ function renderCollections(owned){
   if(!list.length){results.innerHTML='<div class="collection-empty">Žádná kolekce neodpovídá zvolenému filtru.</div>';return}
   results.innerHTML=list.map(x=>{
    const c=x.collection;
-   const rows=c.items.map(item=>{const qty=owned[item.id]||0;return '<div class="collection-item '+(qty?'owned':'missing')+'"><div>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'<small>'+LOVEC_CATALOG.rarity[item.rarity].label+' · '+item.xp+' XP</small></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
+   const rows=c.items.map(item=>{const qty=owned[item.id]||0;return '<div class="collection-item '+(qty?'owned':'missing')+'"><div>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'<small>'+((LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[item.rarity])||{label:item.rarity||'Common'}).label+' · '+item.xp+' XP</small></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
    return '<details class="collection-card"><summary><div class="collection-card-head"><span class="collection-card-name">'+escapeHTML(c.name)+'</span><span class="collection-percent">'+Math.round(x.percent)+' %</span></div><div class="collection-meta">'+x.unique+' / '+x.total+' unikátních · chybí '+x.missing+' · duplikáty '+(x.copies-x.unique)+'</div><div class="collection-progress"><span style="width:'+x.percent+'%"></span></div></summary><div class="collection-items">'+rows+'</div></details>';
   }).join('');
  }

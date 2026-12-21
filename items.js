@@ -93,7 +93,6 @@ window.LOVEC_CATALOG = {
     { id:"actors", name:"Herci a herečky", items:[
       ["Charlie Chaplin","legendary",500],["Marilyn Monroe","legendary",500],["Audrey Hepburn","epic",150],["Marlon Brando","epic",150],["Robert De Niro","epic",140],["Meryl Streep","epic",150],["Leonardo DiCaprio","rare",60],["Tom Hanks","rare",55],["Jackie Chan","epic",140],["Arnold Schwarzenegger","epic",150],["Jiří Menzel","rare",55],["Ivan Trojan","common",20],["Anthony Hopkins","epic",140],["Keanu Reeves","rare",60]
     ]}
-    ]}
   ]
 };
 let catalogNumber=1;

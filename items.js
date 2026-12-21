@@ -80,6 +80,9 @@ window.LOVEC_CATALOG = {
     ]},
     { id:"spacecraft", name:"Kosmické sondy a lodě", items:[
       ["Sputnik 1","rare",60],["Apollo 11 – lunární modul Eagle","legendary",650],["Voyager 1","epic",160],["Voyager 2","epic",150],["Hubbleův teleskop","epic",140],["Mezinárodní vesmírná stanice","rare",60],["Space Shuttle Discovery","epic",150],["Mars rover Perseverance","rare",55]
+    ]},
+    { id:"technology", name:"Technologické legendy", items:[
+      ["Nintendo Game Boy","rare",55],["PlayStation 2","rare",50],["Commodore 64","epic",130],["Apple Macintosh 128K","epic",140],["Nokia 3310","common",20],["Tamagotchi","common",15],["Atari 2600","rare",55],["Rubikova kostka","common",15],["Nintendo Game Boy Advance","rare",50],["První iPhone","epic",150],["IBM PC 5150","epic",130],["LEGO minifigurka – astronaut","rare",60]
     ]}
   ]
 };

@@ -86,4 +86,5 @@ window.LOVEC_CATALOG = {
     ]}
   ]
 };
-window.LOVEC_CATALOG.collections.forEach(c => c.items = c.items.map((x,i)=>({id:c.id+"-"+(i+1),name:x[0],rarity:x[1],xp:x[2],collectionId:c.id,collectionName:c.name})));
+let catalogNumber=1;
+window.LOVEC_CATALOG.collections.forEach(c => c.items = c.items.map((x,i)=>({id:c.id+"-"+(i+1),catalogNumber:catalogNumber++,name:x[0],rarity:x[1],xp:x[2],collectionId:c.id,collectionName:c.name})));

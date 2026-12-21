@@ -11,7 +11,7 @@ header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-i
 .brand{font-weight:900;font-size:21px;letter-spacing:.3px}.brand span{color:#f6c453}.tag{font-size:11px;color:#c5d0df;border:1px solid #40536a;border-radius:20px;padding:6px 9px}
 #map{flex:1;min-height:180px;width:100%;background:#dce5dc;z-index:1}
 .panel{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#172438;border-top:1px solid #35485f;z-index:500;max-height:43%;overflow:auto}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.status{font-size:13px;color:#b9c6d6;line-height:1.35}.status strong{color:#f5f7fb}.stats{display:flex;gap:8px;margin:9px 0}.stat{flex:1;background:#24354a;border:1px solid #394f68;border-radius:12px;padding:8px 10px}.stat b{display:block;color:#f6c453;font-size:19px}.stat small{color:#b4c0d0;font-size:11px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.status{font-size:13px;color:#b9c6d6;line-height:1.35}.status strong{color:#f5f7fb}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.stat{flex:1 1 28%;background:#24354a;border:1px solid #394f68;border-radius:12px;padding:8px 10px}.stat b{display:block;color:#f6c453;font-size:19px}.stat small{color:#b4c0d0;font-size:11px}
 button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:#f6c453;color:#18202b}.secondary{background:#30445c;color:#fff;border:1px solid #52677e}.locate{white-space:nowrap}
 .notice{background:#24374a;border:1px solid #3b5068;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;color:#d4deea}.cooldown{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 7px;border-radius:20px;background:#573b28;color:#ffd28a;font-size:11px;font-weight:800}.hidden{display:none!important}
 .leaflet-container{font:14px system-ui,sans-serif}.leaflet-control-attribution{font-size:9px!important}
@@ -24,11 +24,14 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div id="map" aria-label="Mapa okolí hráče"></div>
 <section class="panel">
  <div class="row"><div class="status">Najdi pole na mapě a otevři poklad, když v něm stojíš.</div></div>
- <div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
+ <div class="stats"><div class="stat"><b id="xp">0</b><small>XP</small></div><div class="stat"><b id="itemCount">0</b><small>Předměty</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
+ <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="secondary" id="inventoryBtn">Inventář</button><button class="secondary" id="collectionsBtn">Kolekce</button></div>
  <div class="notice" id="hint">Pole lze otevřít pouze tehdy, když se v něm nacházíš.</div>
 </section></div>
+<div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Inventář</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">Mezi 9 starými truhlami jsou ukryté 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="items.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -36,13 +39,41 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null,inventory=[];
 const GRID_ANCHOR={lat:49.75,lon:15.5};
 const GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
 const COOLDOWN_MS=12*60*60*1000;
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
+try{inventory=JSON.parse(localStorage.getItem('lovecInventory')||'[]')||[]}catch(e){inventory=[]}
 
 function saveCooldowns(){try{localStorage.setItem('lovecCooldowns',JSON.stringify(cooldowns))}catch(e){}}
+function saveInventory(){try{localStorage.setItem('lovecInventory',JSON.stringify(inventory))}catch(e){}}
+function totalXP(){return inventory.reduce((sum,item)=>sum+(Number(item.xp)||0),0)}
+function updateInventoryStats(){$('xp').textContent=totalXP();$('itemCount').textContent=inventory.length}
+function chooseWeighted(entries){let roll=Math.random()*entries.reduce((a,b)=>a+b[1],0);for(const entry of entries){roll-=entry[1];if(roll<0)return entry[0]}return entries[entries.length-1][0]}
+function rollTreasureCount(){return Number(chooseWeighted([[1,60],[2,30],[3,10]]))}
+function rollItem(){
+ const rarity=chooseWeighted(Object.entries(LOVEC_CATALOG.rarityWeights));
+ const pool=LOVEC_CATALOG.collections.flatMap(c=>c.items).filter(item=>item.rarity===rarity);
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+function awardItem(){const source=rollItem();const item={...source,obtainedAt:Date.now()};inventory.push(item);saveInventory();updateInventoryStats();return item}
+function openInfo(which){
+ const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});
+ $('infoTitle').textContent=which==='inventory'?'Můj inventář':'Moje kolekce';
+ if(which==='inventory'){
+  if(!inventory.length){$('infoContent').textContent='Zatím nemáš žádné předměty. Vydej se hledat poklady.';}
+  else{
+   const grouped={};inventory.slice().reverse().forEach(item=>{(grouped[item.rarity]??=[]).push(item)});
+   const order=['legendary','epic','rare','common'];
+   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · '+totalXP()+' XP</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+LOVEC_CATALOG.rarity[r].label+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+item.xp+' XP</li>').join('')+'</ul>').join('');
+  }
+ }else{
+  $('infoContent').innerHTML='<strong>'+LOVEC_CATALOG.collections.length+' kolekcí</strong>'+LOVEC_CATALOG.collections.map(c=>{const count=c.items.reduce((n,item)=>n+(owned[item.id]||0),0);const unique=c.items.filter(item=>owned[item.id]).length;return '<div style="margin:12px 0"><b>'+c.name+'</b><div style="color:#b9c6d6;font-size:12px">'+unique+' / '+c.items.length+' různých předmětů · '+count+' kusů celkem</div><div style="height:6px;background:#40536a;border-radius:9px;margin-top:5px;overflow:hidden"><div style="height:6px;background:#f6c453;width:'+(unique/c.items.length*100)+'%"></div></div></div>'}).join('');
+ }
+ $('infoModal').classList.remove('hidden');
+}
+
 function remainingMs(key){return Math.max(0,(cooldowns[key]||0)-Date.now())}
 function formatRemaining(ms){const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return h+' h '+String(m).padStart(2,'0')+' min '+String(s).padStart(2,'0')+' s'}
 function refreshCooldownDisplay(){
@@ -176,7 +207,7 @@ function openField(key,poly){
  if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}
  if(remainingMs(key)>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(remainingMs(key))+'</span>.';return}
  activeCell={key,poly};winningChests=[];
- while(winningChests.length<3){const n=Math.floor(Math.random()*9);if(!winningChests.includes(n))winningChests.push(n)}
+ const treasureCount=rollTreasureCount();while(winningChests.length<treasureCount){const n=Math.floor(Math.random()*9);if(!winningChests.includes(n))winningChests.push(n)}
  roundDone=false;attemptCount=0;roundFound=0;
  $('fieldTitle').textContent='Pole '+key.replace(',',' / ');
  $('result').textContent='Vyber první truhlu.';
@@ -194,26 +225,32 @@ function chooseChest(i,button){
  if(roundDone||button.disabled)return;
  attemptCount++;button.disabled=true;button.classList.add('opened');
  if(winningChests.includes(i)){
-  roundFound++;coins+=10;button.classList.add('reward');button.innerHTML='<span>💰</span>';
+  const item=awardItem();roundFound++;button.classList.add('reward');button.innerHTML='<span>🎁</span>';
+  $('result').textContent='Nález: '+item.name+' ('+LOVEC_CATALOG.rarity[item.rarity].label+') · +'+item.xp+' XP. Zbývají '+(3-attemptCount)+' pokusy.';
  }else{
   button.classList.add('empty');button.innerHTML='<span>🪵</span>';
  }
  updateAttempts();
  const remaining=3-attemptCount;
  if(attemptCount<3){
-  $('result').textContent=winningChests.includes(i)?'Poklad! +10 mincí. Zbývají '+remaining+' pokusy.':'Prázdná truhla. Zbývají '+remaining+' pokusy.';
+  if(!winningChests.includes(i))$('result').textContent='Prázdná truhla. Zbývají '+remaining+' pokusy.';
   return;
  }
  roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;
  // End the round without revealing any unopened chests.
  // Only the three selected chests keep their discovered contents visible.
  [...$('chests').children].forEach(chest=>{chest.disabled=true;});
- $('result').textContent='Konec hledání: našel jsi '+roundFound+' ze 3 pokladů a získal '+(roundFound*10)+' mincí.';
+ $('result').textContent='Konec hledání: získal jsi '+roundFound+' předmětů. Celkem máš '+inventory.length+' předmětů a '+totalXP()+' XP.';
  activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
- $('coins').textContent=coins;$('found').textContent=found;
+ $('found').textContent=found;updateInventoryStats();
  $('hint').innerHTML='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Další hledání bude možné za <span class="cooldown">12 h</span>.';
  $('closeModal').disabled=false;$('closeModal').textContent='Zavřít';updateActiveCell();
 }
+$('inventoryBtn').onclick=()=>openInfo('inventory');
+$('collectionsBtn').onclick=()=>openInfo('collections');
+$('closeInfo').onclick=()=>$('infoModal').classList.add('hidden');
+$('infoModal').addEventListener('click',e=>{if(e.target===$('infoModal'))$('infoModal').classList.add('hidden')});
+updateInventoryStats();
 $('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden')};
 $('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roundDone)$('chestModal').classList.add('hidden')});
 

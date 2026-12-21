@@ -193,15 +193,9 @@ function chooseChest(i,button){
   return;
  }
  roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;
- // Reveal remaining contents after the third and final attempt.
- [...$('chests').children].forEach((chest,index)=>{
-  chest.disabled=true;
-  if(!chest.classList.contains('opened')){
-   chest.classList.add('opened');
-   if(winningChests.includes(index)){chest.classList.add('reward');chest.innerHTML='<span>💰</span>'}
-   else{chest.classList.add('empty');chest.innerHTML='<span>🪵</span>'}
-  }
- });
+ // End the round without revealing any unopened chests.
+ // Only the three selected chests keep their discovered contents visible.
+ [...$('chests').children].forEach(chest=>{chest.disabled=true;});
  $('result').textContent='Konec hledání: našel jsi '+roundFound+' ze 3 pokladů a získal '+(roundFound*10)+' mincí.';
  activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
  $('coins').textContent=coins;$('found').textContent=found;

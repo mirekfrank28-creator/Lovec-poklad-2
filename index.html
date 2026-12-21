@@ -1,21 +1,102 @@
 <!doctype html>
-<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Lovec pokladů</title>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827"><title>Lovec pokladů</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#f5f7fb;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:22px 16px}.brand{font-size:24px;font-weight:850}.brand span,h1 span{color:#f6c453}h1{font-size:38px;line-height:1.08;margin:30px 0 8px}p{color:#b4c0d0;line-height:1.5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}.stat,.panel{background:#1b293b;border:1px solid #35485f;border-radius:16px;padding:14px}.stat b{display:block;color:#f6c453;font-size:23px}.stat small{color:#b4c0d0}.map,.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.hex{min-height:100px;background:#28644f;color:white;border:1px solid #59836f;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);font-weight:750}.hex:disabled{background:#665326}.chest,button{border:0;border-radius:13px;padding:14px;font-weight:750;font-size:16px;cursor:pointer}.chest{min-height:88px;background:#30445c;font-size:30px}.chest:disabled{opacity:.7}.primary{background:#f6c453;color:#18202b}.secondary{background:#30445c;color:white;border:1px solid #52677e}.hidden{display:none}.notice{background:#24374a;border-radius:12px;padding:13px;margin:12px 0}.muted{color:#a9b6c8}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{font-size:12px;color:#c5d0df;background:#26374c;border:1px solid #40536a;padding:7px 10px;border-radius:30px}
-</style></head><body><main>
-<div class="row"><div class="brand">🧭 LOVEC <span>POKLADŮ</span></div><div class="pill">HRATELNÝ PROTOTYP</div></div>
-<h1>Najdi poklad.<br><span>Prozkoumej území.</span></h1>
-<p>Vyber pole na mapě a zkus najít truhlu s mincemi. Každé pole můžeš prohledat jen jednou.</p>
-<div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0 / 9</b><small>Prohledaná pole</small></div><div class="stat"><b id="left">9</b><small>Zbývající pole</small></div></div>
-<section id="mapView"><div class="row"><strong>Mapa území</strong><span class="pill">Zkušební oblast 3 × 3</span></div><div class="map" id="map"></div><div class="notice">💡 Každé pole ukrývá jednu výherní truhlu. Vyber jednu z devíti.</div><button class="secondary" id="reset">Nová hra</button></section>
-<section id="huntView" class="panel hidden"><div class="row"><strong id="field">Pole</strong><span class="pill">1 pokus</span></div><p>Vyber jednu z devíti truhel. Jen jedna skrývá mince!</p><div class="chests" id="chests"></div><div id="result" aria-live="polite"></div><button class="secondary" id="back">Zpět na mapu</button></section>
-<p class="muted" style="text-align:center;font-size:12px;margin-top:30px">Lovec pokladů · první hratelná ukázka · GPS a online multiplayer budou další fáze</p>
-</main><script>
-const el=id=>document.getElementById(id);let coins=0,found=0,used=new Set(),target=0,active=0,finished=false;
-function stats(){el('coins').textContent=coins;el('found').textContent=found+' / 9';el('left').textContent=9-found}
-function map(){el('map').innerHTML='';for(let i=0;i<9;i++){const b=document.createElement('button');b.className='hex';b.disabled=used.has(i);b.innerHTML=used.has(i)?'✓<br><small>Prohledáno</small>':'⬡<br><small>Pole '+(i+1)+'</small>';b.onclick=()=>hunt(i);el('map').append(b)}}
-function hunt(i){active=i;finished=false;target=Math.floor(Math.random()*9);el('field').textContent='Pole '+(i+1);el('result').textContent='';el('chests').innerHTML='';for(let n=0;n<9;n++){const b=document.createElement('button');b.className='chest';b.textContent='🧰';b.onclick=()=>openChest(n,b);el('chests').append(b)}el('mapView').classList.add('hidden');el('huntView').classList.remove('hidden')}
-function openChest(n,b){if(finished)return;finished=true;found++;used.add(active);if(n===target){coins+=10;b.textContent='💰';el('result').innerHTML='<div class="notice">🎉 Našel jsi poklad! Získáváš 10 mincí.</div>'}else{b.textContent='🪵';el('chests').children[target].textContent='💰';el('result').innerHTML='<div class="notice">Truhla je prázdná. Poklad tentokrát unikl.</div>'}for(const x of el('chests').children)x.disabled=true;stats();map()}
-el('back').onclick=()=>{el('huntView').classList.add('hidden');el('mapView').classList.remove('hidden')};
-el('reset').onclick=()=>{coins=0;found=0;used.clear();stats();map()};stats();map();
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#101827;color:#f5f7fb;font:15px system-ui,-apple-system,sans-serif}
+body{overflow:hidden}.app{height:100dvh;max-width:760px;margin:auto;display:flex;flex-direction:column;background:#101827}
+header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101827;z-index:500}
+.brand{font-weight:900;font-size:21px;letter-spacing:.3px}.brand span{color:#f6c453}.tag{font-size:11px;color:#c5d0df;border:1px solid #40536a;border-radius:20px;padding:6px 9px}
+#map{flex:1;min-height:180px;width:100%;background:#dce5dc;z-index:1}
+.panel{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#172438;border-top:1px solid #35485f;z-index:500;max-height:43%;overflow:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.status{font-size:13px;color:#b9c6d6;line-height:1.35}.status strong{color:#f5f7fb}.stats{display:flex;gap:8px;margin:9px 0}.stat{flex:1;background:#24354a;border:1px solid #394f68;border-radius:12px;padding:8px 10px}.stat b{display:block;color:#f6c453;font-size:19px}.stat small{color:#b4c0d0;font-size:11px}
+button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:#f6c453;color:#18202b}.secondary{background:#30445c;color:#fff;border:1px solid #52677e}.locate{white-space:nowrap}
+.notice{background:#24374a;border:1px solid #3b5068;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;color:#d4deea}.hidden{display:none!important}
+.leaflet-container{font:14px system-ui,sans-serif}.leaflet-control-attribution{font-size:9px!important}
+.modal{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:flex-end;justify-content:center}.sheet{width:min(100%,560px);background:#172438;border:1px solid #40536a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005}.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.chest{font-size:27px;min-height:65px;background:#30445c;color:white}.chest:disabled{opacity:.75}.result{font-weight:700;line-height:1.4;margin:8px 0;color:#f6d47f}
+.player-dot{width:18px;height:18px;background:#168bff;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #168bff44}
+@media(min-width:650px){.panel{max-height:35%}}
+</style></head>
+<body><div class="app">
+<header><div class="brand">🧭 LOVEC <span>POKLADŮ</span></div><div class="tag">GPS REŽIM</div></header>
+<div id="map" aria-label="Mapa okolí hráče"></div>
+<section class="panel">
+ <div class="row"><div class="status" id="gpsStatus"><strong>Čekám na GPS polohu…</strong><br>Povol přístup k poloze telefonu.</div><button class="primary locate" id="locateBtn">◎ Moje poloha</button></div>
+ <div class="stats"><div class="stat"><b id="coins">0</b><small>Mince</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>50 m²</b><small>Velikost pole</small></div></div>
+ <div class="notice" id="hint">Modrý bod bude tvoje aktuální GPS poloha. Šestiúhelníky představují herní pole; klepnutím na pole zahájíš hledání.</div>
+</section></div>
+<div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">Vyber jednu z devíti truhel. V tomto testovacím režimu se výsledek ukládá jen v tomto telefonu.</p><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+L.control.zoom({position:'topright'}).addTo(map);
+const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChest=-1,roundDone=false;
+const side=Math.sqrt(2*50/(3*Math.sqrt(3))); // regular hexagon area = 50 m²
+const root3=Math.sqrt(3);
+function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*Math.cos(lat0*Math.PI/180)));return [lat,lon]}
+function drawGrid(lat,lon){
+ gridLayers.forEach(layer=>map.removeLayer(layer));gridLayers=[];
+ const seen=new Set();
+ for(let r=-6;r<=6;r++)for(let q=-6;q<=6;q++){
+  const x=root3*side*(q+r/2),y=1.5*side*r;
+  const center=localToLatLng(x,y,lat,lon);
+  const key=q+','+r;
+  const pts=[];
+  for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;pts.push(localToLatLng(x+side*Math.cos(a),y+side*Math.sin(a),lat,lon))}
+  const poly=L.polygon(pts,{color:'#28785a',weight:1,fillColor:'#42a879',fillOpacity:.20});
+  poly.bindTooltip('Herní pole · 50 m²',{direction:'center',sticky:true});
+  poly.on('click',()=>openField(key,poly));
+  poly.addTo(map);gridLayers.push(poly);
+ }
+}
+function setStatus(text){$('gpsStatus').innerHTML=text}
+function onPosition(pos){
+ const {latitude:lat,longitude:lon,accuracy}=pos.coords;
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+ hasFix=true;
+ if(!playerMarker)playerMarker=L.marker([lat,lon],{icon:playerIcon,zIndexOffset:1000}).addTo(map).bindTooltip('Tvoje poloha');
+ else playerMarker.setLatLng([lat,lon]);
+ if(accuracyCircle)map.removeLayer(accuracyCircle);
+ accuracyCircle=L.circle([lat,lon],{radius:accuracy,color:'#168bff',weight:1,fillColor:'#168bff',fillOpacity:.08,interactive:false}).addTo(map);
+ setStatus('<strong>GPS aktivní</strong><br>Přesnost přibližně '+Math.round(accuracy)+' m');
+ if(!window.gridReady){drawGrid(lat,lon);window.gridReady=true;map.setView([lat,lon],19)}
+ else if(map.getCenter().distanceTo(L.latLng(lat,lon))>100){map.panTo([lat,lon],{animate:true})}
+}
+function onError(err){
+ const messages={1:'Přístup k poloze je zamítnutý. Povol polohu pro tento web v nastavení telefonu.',2:'GPS poloha není dostupná. Zkus to venku nebo zapni polohové služby.',3:'Získání polohy trvá příliš dlouho. Zkus to znovu.'};
+ setStatus('<strong>GPS se nepodařilo načíst</strong><br>'+(messages[err.code]||err.message));
+}
+function startGPS(){
+ if(!navigator.geolocation){setStatus('<strong>Tento prohlížeč nepodporuje GPS.</strong>');return}
+ setStatus('<strong>Zjišťuji tvoji polohu…</strong><br>Potvrď žádost o přístup k poloze.');
+ navigator.geolocation.getCurrentPosition(onPosition,onError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+}
+function openField(key,poly){
+ if(played.has(key)){ $('hint').textContent='Toto pole už máš prohledané.';return}
+ activeCell={key,poly};winningChest=Math.floor(Math.random()*9);roundDone=false;
+ $('fieldTitle').textContent='Pole '+key.replace(',',' / ');
+ $('result').textContent='';$('chests').innerHTML='';
+ for(let i=0;i<9;i++){const b=document.createElement('button');b.className='chest';b.textContent='🧰';b.onclick=()=>chooseChest(i,b);$('chests').appendChild(b)}
+ $('chestModal').classList.remove('hidden');
+}
+function chooseChest(i,button){
+ if(roundDone)return;roundDone=true;played.add(activeCell.key);found++;
+ if(i===winningChest){coins+=10;button.textContent='💰';$('result').textContent='🎉 Poklad nalezen! Získáváš 10 mincí.';activeCell.poly.setStyle({color:'#c08b25',fillColor:'#e8b84d',fillOpacity:.45})}
+ else{button.textContent='🪵';$('chests').children[winningChest].textContent='💰';$('result').textContent='Tentokrát prázdná truhla. Poklad byl v jiné.';activeCell.poly.setStyle({color:'#7a6842',fillColor:'#9b875b',fillOpacity:.28})}
+ for(const b of $('chests').children)b.disabled=true;
+ $('coins').textContent=coins;$('found').textContent=found;$('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané.';
+}
+$('closeModal').onclick=()=>$('chestModal').classList.add('hidden');
+$('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal'))$('chestModal').classList.add('hidden')});
+$('locateBtn').onclick=()=>{if(hasFix&&playerMarker){map.setView(playerMarker.getLatLng(),19);return}startGPS()};
+if(location.protocol!=='https:'&&location.hostname!=='localhost')setStatus('<strong>GPS vyžaduje zabezpečené HTTPS připojení.</strong>');
+else startGPS();
+})();
 </script></body></html>

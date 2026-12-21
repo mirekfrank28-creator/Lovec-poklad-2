@@ -18,7 +18,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 .modal{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:flex-end;justify-content:center}.sheet{width:min(100%,560px);background:#172438;border:1px solid #40536a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005}.attempts{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#d9e2ed;font-size:13px;font-weight:700}.attempt-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#40536a;color:#fff;border:1px solid #71839a}.attempt-dot.used{background:#f6c453;color:#172438;border-color:#f6c453}.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.chest{position:relative;min-height:78px;padding:0;border:2px solid #573719;border-radius:12px 12px 9px 9px;background:linear-gradient(180deg,#9b622d 0%,#74421f 48%,#4e2c18 49%,#875126 100%);box-shadow:inset 0 3px 0 #d59a55,inset 0 -5px 0 #3c2417,0 4px 0 #241a15;color:#ffdf91;font-size:25px;text-shadow:0 2px 2px #321b0d;overflow:hidden}.chest:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:25px;border:2px solid #603918;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c18442,#8b5429);box-shadow:inset 0 2px 0 #e0ad68}.chest:after{content:"";position:absolute;z-index:1;left:calc(50% - 5px);top:28px;width:10px;height:13px;border-radius:2px;background:linear-gradient(90deg,#f8d77a,#a86a20,#f8d77a);box-shadow:0 0 0 1px #603918}.chest span{position:relative;z-index:2;display:block;margin-top:27px}.chest:disabled{opacity:1}.chest.opened{background:linear-gradient(#5b4938,#352a22);border-color:#34261b;box-shadow:inset 0 3px 8px #1a120d}.chest.opened:before,.chest.opened:after{display:none}.chest.empty{filter:grayscale(.7);opacity:.72}.chest.reward{background:linear-gradient(180deg,#a77826,#684419);border-color:#e4b74e}.result{font-weight:700;line-height:1.4;margin:8px 0;color:#f6d47f}
 .player-dot{width:18px;height:18px;background:#168bff;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #168bff44}
 @media(min-width:650px){.panel{max-height:35%}}
-</style></head>
+.hex-countdown{background:rgba(28,38,56,.88)!important;border:1px solid rgba(214,107,112,.75)!important;border-radius:8px!important;color:#fff!important;padding:5px 8px!important;box-shadow:0 2px 8px rgba(0,0,0,.2)!important;text-align:center!important;white-space:nowrap!important}.hex-countdown:before{display:none!important}.hex-countdown strong{display:block;font-size:12px;font-weight:700}.hex-countdown small{display:block;font-size:9px;opacity:.85}</style></head>
 <body><div class="app">
 <header><div class="brand">🧭 LOVEC <span>POKLADŮ</span></div><div class="tag">DOBRODRUŽNÁ HRA</div></header>
 <div id="map" aria-label="Mapa okolí hráče"></div>
@@ -94,11 +94,14 @@ function getCurrentCellKey(lat,lon){
 }
 function updateActiveCell(){
  gridLayers.forEach(({key,poly})=>{
-  const opened=remainingMs(key)>0;
+  const left=remainingMs(key),opened=left>0;
   poly.setStyle(opened
    ? {color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20}
    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:0});
-  poly.setTooltipContent('Pole '+key+' · 250 m²'+(opened?' · prohledáno':'') );
+  if(opened){
+   poly.setTooltipContent('<div class="hex-countdown"><strong>'+formatRemaining(left)+'</strong><small>do znovuotevření</small></div>');
+   if(!poly.isTooltipOpen())poly.openTooltip();
+  }else if(poly.isTooltipOpen())poly.closeTooltip();
  });
 }
 function setStatus(text){}
@@ -211,6 +214,6 @@ else {
  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted'){try{localStorage.setItem('lovecLocationPermission','granted')}catch(e){}}else if(p.state==='denied'){}p.onchange=()=>{if(p.state==='granted')startGPS();};}).catch(()=>{});}
  startGPS();
 }
-setInterval(()=>{if(currentCellKey)refreshCooldownDisplay()},1000);
+setInterval(()=>{updateActiveCell();if(currentCellKey)refreshCooldownDisplay()},1000);
 })();
 </script></body></html>

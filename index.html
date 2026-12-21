@@ -36,7 +36,8 @@ const map=L.map('map',{zoomControl:false}).setView([49.7475,13.3776],18);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
-let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;\nconst GRID_ANCHOR={lat:49.75,lon:15.5};\nconst GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
+let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null;
+const GRID_ANCHOR={lat:49.75,lon:15.5};\nconst GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
 const COOLDOWN_MS=12*60*60*1000;
 try{cooldowns=JSON.parse(localStorage.getItem('lovecCooldowns')||'{}')||{}}catch(e){cooldowns={}}
 
@@ -50,7 +51,8 @@ function refreshCooldownDisplay(){
  else if(hasFix&&!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
  updateActiveCell();
 }
-const HEX_AREA=250;\nconst side=Math.sqrt(2*HEX_AREA/(3*Math.sqrt(3))); // regular hexagon area = 250 m²
+const HEX_AREA=250;
+const side=Math.sqrt(2*HEX_AREA/(3*Math.sqrt(3))); // regular hexagon area = 250 m²
 const root3=Math.sqrt(3);
 function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*GRID_COS));return [lat,lon]}
 function drawGrid(lat,lon){

@@ -452,4 +452,25 @@ setInterval(()=>{updateActiveCell();if(currentCellKey)refreshCooldownDisplay()},
 })();
 }
 startLovecGame();
+</script>
+<script>
+(function(){
+ const box=document.getElementById('mapDebug');
+ const started=Date.now();
+ window.addEventListener('error',function(e){
+  if(box && e.message) box.textContent='Chyba při spuštění: '+e.message+' ('+(e.filename||'skript')+':'+(e.lineno||'?')+')';
+ });
+ window.addEventListener('unhandledrejection',function(e){
+  if(box) box.textContent='Chyba aplikace: '+String(e.reason&&e.reason.message||e.reason||'neznámá chyba');
+ });
+ setTimeout(function(){
+  const map=document.getElementById('map');
+  const ready=map&&map.classList.contains('leaflet-container');
+  if(!ready && box && box.textContent==='Načítám mapu…'){
+   box.textContent=typeof window.L==='undefined'
+    ? 'Mapa se nespustila: nenačetla se knihovna Leaflet. Zkontroluji její soubory.'
+    : 'Mapa se nespustila: inicializace aplikace se zastavila. Zkusím bezpečné opětovné spuštění.';
+  }
+ },4000);
+})();
 </script></body></html>

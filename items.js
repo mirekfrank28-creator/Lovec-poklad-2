@@ -83,8 +83,7 @@ window.LOVEC_CATALOG = {
     ]},
     { id:"technology", name:"Technologické legendy", items:[
       ["Nintendo Game Boy","rare",55],["PlayStation 2","rare",50],["Commodore 64","epic",130],["Apple Macintosh 128K","epic",140],["Nokia 3310","common",20],["Tamagotchi","common",15],["Atari 2600","rare",55],["Rubikova kostka","common",15],["Nintendo Game Boy Advance","rare",50],["První iPhone","epic",150],["IBM PC 5150","epic",130],["LEGO minifigurka – astronaut","rare",60]
-
-    ,
+    ]},
     { id:"presidents", name:"Prezidenti", items:[
       ["Tomáš Garrigue Masaryk","epic",150],["Václav Havel","rare",60],["Edvard Beneš","rare",50],["Ronald Reagan","rare",55],["John F. Kennedy","epic",150],["Nelson Mandela","legendary",550],["Winston Churchill","epic",140],["Abraham Lincoln","epic",150],["Charles de Gaulle","rare",55],["Barack Obama","rare",60],["Franklin D. Roosevelt","epic",140],["Mahatma Gandhi","legendary",500]
     ]},

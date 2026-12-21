@@ -56,9 +56,21 @@ const HEX_AREA=250;
 const side=Math.sqrt(2*HEX_AREA/(3*Math.sqrt(3))); // regular hexagon area = 250 m²
 const root3=Math.sqrt(3);
 function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*GRID_COS));return [lat,lon]}
+function axialCoordinates(lat,lon){
+ const x=(lon-GRID_ANCHOR.lon)*111320*GRID_COS;
+ const y=(lat-GRID_ANCHOR.lat)*111320;
+ const qf=(root3/3*x-y/3)/side,rf=(2/3*y)/side;
+ let q=Math.round(qf),r=Math.round(rf),s=Math.round(-qf-rf);
+ const qd=Math.abs(q-qf),rd=Math.abs(r-rf),sd=Math.abs(s+qf+rf);
+ if(qd>rd&&qd>sd)q=-r-s;else if(rd>sd)r=-q-s;
+ return {q,r};
+}
 function drawGrid(lat,lon){
  gridLayers.forEach(({poly})=>map.removeLayer(poly));gridLayers=[];
- for(let r=-12;r<=12;r++)for(let q=-12;q<=12;q++){
+ // The shared grid is anchored in Czechia, but render cells around the player's actual GPS cell.
+ const center=axialCoordinates(lat,lon);
+ for(let dr=-12;dr<=12;dr++)for(let dq=-12;dq<=12;dq++){
+  const q=center.q+dq,r=center.r+dr;
   const x=root3*side*(q+r/2),y=1.5*side*r;
   const key='250m:'+q+','+r;
   const pts=[];
@@ -70,13 +82,8 @@ function drawGrid(lat,lon){
  }
 }
 function getCurrentCellKey(lat,lon){
- const x=(lon-GRID_ANCHOR.lon)*111320*GRID_COS;
- const y=(lat-GRID_ANCHOR.lat)*111320;
- const qf=(root3/3*x-y/3)/side,rf=(2/3*y)/side;
- let q=Math.round(qf),r=Math.round(rf),s=Math.round(-qf-rf);
- const qd=Math.abs(q-qf),rd=Math.abs(r-rf),sd=Math.abs(s+qf+rf);
- if(qd>rd&&qd>sd)q=-r-s;else if(rd>sd)r=-q-s;
- return '250m:'+q+','+r;
+ const cell=axialCoordinates(lat,lon);
+ return '250m:'+cell.q+','+cell.r;
 }
 function updateActiveCell(){
  gridLayers.forEach(({key,poly})=>{

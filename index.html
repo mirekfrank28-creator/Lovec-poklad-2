@@ -24,9 +24,10 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div id="map" aria-label="Mapa okolí hráče"></div>
 <section class="panel">
  <div class="row"><div class="status">Najdi pole na mapě a otevři poklad, když v něm stojíš.</div></div>
- <div class="stats"><div class="stat"><b id="xp">0</b><small>XP</small></div><div class="stat"><b id="itemCount">0</b><small>Předměty</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
- <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="secondary" id="inventoryBtn">Inventář</button><button class="secondary" id="collectionsBtn">Kolekce</button></div>
+ <div class="stats"><div class="stat"><b id="xp">0</b><small>XP celkem</small></div><div class="stat"><b id="level">1</b><small>Úroveň</small></div><div class="stat"><b id="itemCount">0</b><small>Předměty</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
+ <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><button class="secondary" id="inventoryBtn">Inventář</button><button class="secondary" id="collectionsBtn">Kolekce</button><button class="secondary" id="marketBtn">Burza</button><button class="secondary" id="mailBtn">Pošta</button><button class="secondary" id="leaderboardBtn">Žebříček</button></div>
  <div class="notice" id="hint">Pole lze otevřít pouze tehdy, když se v něm nacházíš.</div>
+ <div class="notice">Offline testovací režim · nálezy a postup se ukládají pouze v tomto zařízení. Burza, pošta a žebříček jsou zatím pouze připravené ukázky bez online funkčnosti.</div>
 </section></div>
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Inventář</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="result" id="result" aria-live="polite"></div></div></div>
@@ -40,6 +41,8 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,att
 L.control.zoom({position:'topright'}).addTo(map);
 const playerIcon=L.divIcon({className:'',html:'<div class="player-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]});
 let playerMarker=null,accuracyCircle=null,watchId=null,hasFix=false,gridLayers=[],played=new Set(),coins=0,found=0,activeCell=null,winningChests=[],roundDone=false,attemptCount=0,roundFound=0,currentCellKey=null,cooldowns={},filteredLat=null,filteredLon=null,gpsSamples=[],candidateCellKey=null,candidateSince=0,candidateCount=0,lastAcceptedLat=null,lastAcceptedLon=null,inventory=[];
+try{found=Number(localStorage.getItem('lovecFound')||0)||0}catch(e){found=0}
+$('found').textContent=found;
 const GRID_ANCHOR={lat:49.75,lon:15.5};
 const GRID_COS=Math.cos(GRID_ANCHOR.lat*Math.PI/180);
 const COOLDOWN_MS=12*60*60*1000;
@@ -49,7 +52,8 @@ try{inventory=JSON.parse(localStorage.getItem('lovecInventory')||'[]')||[]}catch
 function saveCooldowns(){try{localStorage.setItem('lovecCooldowns',JSON.stringify(cooldowns))}catch(e){}}
 function saveInventory(){try{localStorage.setItem('lovecInventory',JSON.stringify(inventory))}catch(e){}}
 function totalXP(){return inventory.reduce((sum,item)=>sum+(Number(item.xp)||0),0)}
-function updateInventoryStats(){$('xp').textContent=totalXP();$('itemCount').textContent=inventory.length}
+function currentLevel(){return Math.floor(totalXP()/500)+1}
+function updateInventoryStats(){$('xp').textContent=totalXP();$('itemCount').textContent=inventory.length;if($('level'))$('level').textContent=currentLevel()}
 function chooseWeighted(entries){let roll=Math.random()*entries.reduce((a,b)=>a+b[1],0);for(const entry of entries){roll-=entry[1];if(roll<0)return entry[0]}return entries[entries.length-1][0]}
 function rollTreasureCount(){return Number(chooseWeighted([[1,60],[2,30],[3,10]]))}
 function rollItem(){
@@ -60,8 +64,14 @@ function rollItem(){
 function awardItem(){const source=rollItem();const item={...source,obtainedAt:Date.now()};inventory.push(item);saveInventory();updateInventoryStats();return item}
 function openInfo(which){
  const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});
- $('infoTitle').textContent=which==='inventory'?'Můj inventář':'Moje kolekce';
- if(which==='inventory'){
+ $('infoTitle').textContent=which==='inventory'?'Můj inventář':which==='collections'?'Moje kolekce':which==='market'?'Burza pokladů':which==='mail'?'Soukromá pošta':'Žebříček hráčů';
+ if(which==='market'){
+  $('infoContent').innerHTML='<div style="display:grid;gap:10px"><div><b>Jak bude burza fungovat</b><p>Vystavíš předmět, který nabízíš, a vybereš až tři předměty, které hledáš. Ostatní hráči pošlou protinabídky. Obchod dokončí až potvrzení obou hráčů.</p></div><div style="border:1px solid #52677e;border-radius:10px;padding:10px"><b>Ukázková nabídka</b><p>🔴 Nabízím: Ferrari F40</p><p>Hledám: Porsche 918 Spyder, Bugatti Chiron nebo Lamborghini Miura</p><small style="color:#b9c6d6">Ukázkový obsah – nabídka není zveřejněna a nelze na ni odpovědět.</small></div><div style="border:1px solid #52677e;border-radius:10px;padding:10px"><b>Protinabídky</b><p>Hráč může nabídnout konkrétní předměty ze svého inventáře a připojit zprávu.</p><small style="color:#b9c6d6">Připraveno pro budoucí online verzi.</small></div><div class="notice">Obchodování zatím není aktivní. Žádné předměty se touto obrazovkou nepřesouvají.</div></div>';
+ }else if(which==='mail'){
+  $('infoContent').innerHTML='<b>Soukromá pošta</b><p>Zde budou soukromé konverzace mezi hráči, zprávy k protinabídkám a potvrzení obchodů.</p><div class="notice">Pošta je zatím pouze připravená ukázka. Zprávy se nikam neposílají.</div>';
+ }else if(which==='leaderboard'){
+  $('infoContent').innerHTML='<b>Žebříček hráčů</b><p>Světové a regionální pořadí podle XP, úrovně a počtu nalezených předmětů.</p><div class="notice">V offline režimu nejsou k dispozici skuteční ostatní hráči. Žebříček se aktivuje až po připojení online databáze.</div>';
+ }else if(which==='inventory'){
   if(!inventory.length){$('infoContent').textContent='Zatím nemáš žádné předměty. Vydej se hledat poklady.';}
   else{
    const grouped={};inventory.slice().reverse().forEach(item=>{(grouped[item.rarity]??=[]).push(item)});
@@ -69,7 +79,7 @@ function openInfo(which){
    $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · '+totalXP()+' XP</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+LOVEC_CATALOG.rarity[r].label+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+item.xp+' XP</li>').join('')+'</ul>').join('');
   }
  }else{
-  $('infoContent').innerHTML='<strong>'+LOVEC_CATALOG.collections.length+' kolekcí</strong>'+LOVEC_CATALOG.collections.map(c=>{const count=c.items.reduce((n,item)=>n+(owned[item.id]||0),0);const unique=c.items.filter(item=>owned[item.id]).length;return '<div style="margin:12px 0"><b>'+c.name+'</b><div style="color:#b9c6d6;font-size:12px">'+unique+' / '+c.items.length+' různých předmětů · '+count+' kusů celkem</div><div style="height:6px;background:#40536a;border-radius:9px;margin-top:5px;overflow:hidden"><div style="height:6px;background:#f6c453;width:'+(unique/c.items.length*100)+'%"></div></div></div>'}).join('');
+  $('infoContent').innerHTML='<strong>'+LOVEC_CATALOG.collections.length+' kolekcí · '+LOVEC_CATALOG.collections.reduce((n,c)=>n+c.items.length,0)+' různých předmětů v katalogu</strong>'+LOVEC_CATALOG.collections.map(c=>{const count=c.items.reduce((n,item)=>n+(owned[item.id]||0),0);const unique=c.items.filter(item=>owned[item.id]).length;return '<div style="margin:12px 0"><b>'+c.name+'</b><div style="color:#b9c6d6;font-size:12px">'+unique+' / '+c.items.length+' různých předmětů · '+count+' kusů celkem</div><div style="height:6px;background:#40536a;border-radius:9px;margin-top:5px;overflow:hidden"><div style="height:6px;background:#f6c453;width:'+(unique/c.items.length*100)+'%"></div></div></div>'}).join('');
  }
  $('infoModal').classList.remove('hidden');
 }
@@ -212,7 +222,7 @@ function openField(key,poly){
  $('fieldTitle').textContent='Pole '+key.replace(',',' / ');
  $('result').textContent='Vyber první truhlu.';
  $('chests').innerHTML='';
- for(let i=0;i<9;i++){const button=document.createElement('button');button.className='chest';button.setAttribute('aria-label','Stará truhla '+(i+1));button.innerHTML='<span>🔒</span>';button.onclick=()=>chooseChest(i,button);$('chests').appendChild(button)}
+ for(let i=0;i<9;i++){const button=document.createElement('button');button.className='chest';button.setAttribute('aria-label','Truhla '+(i+1));button.innerHTML='<span>🔒</span>';button.onclick=()=>chooseChest(i,button);$('chests').appendChild(button)}
  $('closeModal').disabled=true;$('closeModal').textContent='Nejdřív dokonči 3 pokusy';
  updateAttempts();
  $('chestModal').classList.remove('hidden');
@@ -236,7 +246,7 @@ function chooseChest(i,button){
   if(!winningChests.includes(i))$('result').textContent='Prázdná truhla. Zbývají '+remaining+' pokusy.';
   return;
  }
- roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;
+ roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;try{localStorage.setItem('lovecFound',String(found))}catch(e){}
  // End the round without revealing any unopened chests.
  // Only the three selected chests keep their discovered contents visible.
  [...$('chests').children].forEach(chest=>{chest.disabled=true;});
@@ -248,6 +258,9 @@ function chooseChest(i,button){
 }
 $('inventoryBtn').onclick=()=>openInfo('inventory');
 $('collectionsBtn').onclick=()=>openInfo('collections');
+$('marketBtn').onclick=()=>openInfo('market');
+$('mailBtn').onclick=()=>openInfo('mail');
+$('leaderboardBtn').onclick=()=>openInfo('leaderboard');
 $('closeInfo').onclick=()=>$('infoModal').classList.add('hidden');
 $('infoModal').addEventListener('click',e=>{if(e.target===$('infoModal'))$('infoModal').classList.add('hidden')});
 updateInventoryStats();

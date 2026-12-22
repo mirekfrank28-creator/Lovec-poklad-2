@@ -158,7 +158,8 @@ function rewardArtwork(item){
  else if(id==='birds')art=bird;
  else if(['mammals','dogs','cats'].includes(id))art=animal;
  else if(id==='minerals')art=gem;
- else if(id==='football'||id==='hockey')art=football;
+ else if(id==='football')art=football;
+ else if(id==='hockey')art='<g stroke="#dce7f1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M155 335 L390 105"/><path d="M390 105 L478 105 L500 135 L412 160"/><path d="M485 300 L555 300" stroke="#e8f2f8" stroke-width="9"/><circle cx="510" cy="300" r="22" fill="#111923" stroke="#e8f2f8" stroke-width="7"/></g>';
  else if(id==='vinyl')art=vinyl;
  else if(id==='instruments')art=instrument;
  else if(id==='technology')art=tech;
@@ -339,7 +340,7 @@ function renderCollections(owned){
   if(!list.length){results.innerHTML='<div class="collection-empty">Žádná kolekce neodpovídá zvolenému filtru.</div>';return}
   results.innerHTML=list.map(x=>{
    const c=x.collection;
-   const rows=c.items.map(item=>{const qty=owned[item.id]||0;const rarityInfo=((window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{})[item.rarity]||{label:item.rarity||'Common'};const fallback=rewardArtwork(item);const cardNo=String(c.items.indexOf(item)+1).padStart(2,'0');return '<div class="collection-item '+(qty?'owned':'missing')+'" role="button" tabindex="0" data-preview-item="'+escapeHTML(item.id)+'" data-preview-collection="'+escapeHTML(c.id)+'" data-preview-number="'+cardNo+'"><div class="collection-item-main"><div class="collection-thumb"><img loading="lazy" alt="'+escapeHTML(item.name)+'" src="'+fallback+'" data-item-id="'+escapeHTML(item.id)+'"></div><div class="collection-item-copy"><span class="collection-card-number">KARTA '+cardNo+' / '+String(c.items.length).padStart(2,'0')+'</span><strong>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'</strong><small>'+escapeHTML(rarityInfo.label||item.rarity||'Common')+' · '+itemValueLabel(item)+'</small><small>'+escapeHTML(item.description||'')+'</small></div></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
+   const rows=c.items.map(item=>{const qty=owned[item.id]||0;const rarityInfo=((window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{})[item.rarity]||{label:item.rarity||'Common'};const fallback=rewardArtwork(item);const cardNo=String(c.items.indexOf(item)+1).padStart(2,'0');return '<div class="collection-item '+(qty?'owned':'missing')+'" role="button" tabindex="0" data-preview-item="'+escapeHTML(item.id)+'" data-preview-collection="'+escapeHTML(c.id)+'" data-preview-number="'+cardNo+'"><div class="collection-item-main"><div class="collection-thumb"><img loading="eager" decoding="async" alt="'+escapeHTML(item.name)+'" src="'+fallback+'" data-item-id="'+escapeHTML(item.id)+'"></div><div class="collection-item-copy"><span class="collection-card-number">KARTA '+cardNo+' / '+String(c.items.length).padStart(2,'0')+'</span><strong>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'</strong><small>'+escapeHTML(rarityInfo.label||item.rarity||'Common')+' · '+itemValueLabel(item)+'</small><small>'+escapeHTML(item.description||'')+'</small></div></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
    const colors=COLLECTION_PALETTE[c.id]||['#c2a56b','#40351f'];
    return '<details class="collection-card" style="--collection-color:'+colors[0]+';--collection-bg:'+colors[1]+'"><summary><div class="collection-card-head"><span class="collection-card-name"><span class="collection-emoji" aria-hidden="true">'+(COLLECTION_EMOJI[c.id]||'🏆')+'</span>'+escapeHTML(c.name)+'</span><span class="collection-percent">'+Math.round(x.percent)+' %</span></div><div class="collection-meta">'+x.unique+' / '+x.total+' unikátních · chybí '+x.missing+' · duplikáty '+(x.copies-x.unique)+'</div><div class="collection-progress"><span style="width:'+x.percent+'%"></span></div></summary><div class="collection-items">'+rows+'</div></details>';
   }).join('');
@@ -362,7 +363,8 @@ function renderCollections(owned){
    row.addEventListener('click',()=>openCardPreview(row));
    row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardPreview(row)}});
   });
-  results.querySelectorAll('details.collection-card').forEach(details=>details.addEventListener('toggle',()=>{if(!details.open)return;details.querySelectorAll('.collection-thumb img').forEach(img=>{if(img.dataset.photoRequested)return;img.dataset.photoRequested='1';const item=LOVEC_CATALOG.collections.flatMap(c=>c.items).find(entry=>entry.id===img.dataset.itemId);if(item)loadCatalogPhoto(item,img,img.src)})}));
+  const loadCollectionPhotos=details=>{details.querySelectorAll('.collection-thumb img').forEach(img=>{if(img.dataset.photoRequested)return;img.dataset.photoRequested='1';const item=LOVEC_CATALOG.collections.flatMap(c=>c.items).find(entry=>entry.id===img.dataset.itemId);if(item)loadCatalogPhoto(item,img,rewardArtwork(item))})};
+  results.querySelectorAll('details.collection-card').forEach(details=>{details.addEventListener('toggle',()=>{if(details.open)loadCollectionPhotos(details)});if(details.open)loadCollectionPhotos(details)});
  }
  [search,status,rarity,sort].forEach(el=>el.addEventListener(el===search?'input':'change',render));
  render();

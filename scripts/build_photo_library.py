@@ -134,6 +134,29 @@ def openverse_api(query):
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
+def loc_search(query):
+    params = {"q": query, "fo": "json", "c": 20}
+    url = "https://www.loc.gov/photos/?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+    with commons_open(req, timeout=35) as response:
+        return json.load(response).get("results", [])
+
+def met_search(query):
+    params = {"q": query, "hasImages": "true", "isPublicDomain": "true", "offset": 0, "limit": 20}
+    url = "https://collectionapi.metmuseum.org/public/collection/v1.1/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+    with commons_open(req, timeout=35) as response:
+        ids = json.load(response).get("objectIDs") or []
+    results = []
+    for object_id in ids[:8]:
+        detail_url = f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{object_id}"
+        detail_req = urllib.request.Request(detail_url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+        with commons_open(detail_req, timeout=35) as response:
+            obj = json.load(response)
+        if obj.get("isPublicDomain") and obj.get("primaryImage"):
+            results.append(obj)
+    return results
+
 def save_manifest():
     manifest_path.write_text(
         json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
@@ -271,6 +294,68 @@ for cid, item_index, name, cname in collections:
         except Exception as error:
             print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
 
+    # Additional public archives with no registration or API key:
+    # Library of Congress (public catalog endpoint) and The Met Open Access.
+    if not chosen:
+        for query in (name, f"{name} {cname}"):
+            try:
+                records = loc_search(query)
+                candidates = []
+                for record in records:
+                    title = record.get("title", "")
+                    image_url = record.get("image") or record.get("image_url")
+                    if not image_url:
+                        resources = record.get("resources") or []
+                        if resources:
+                            image_url = resources[0].get("image")
+                    score = rank_candidate(title, name)
+                    if score >= 1 and image_url:
+                        rights = str(record.get("rights", "") or record.get("description", ""))
+                        page = {"title": title, "source_page": record.get("id", "")}
+                        metadata = {
+                            "LicenseShortName": {"value": "Library of Congress – rights review required"},
+                            "LicenseUrl": {"value": record.get("id", "")},
+                            "Artist": {"value": record.get("contributor", "")},
+                            "AttributionRequired": {"value": "unknown"}
+                        }
+                        info = {"mime": "image/jpeg", "extmetadata": metadata}
+                        candidates.append((score, page, info, image_url))
+                if candidates:
+                    candidates.sort(key=lambda row: row[0], reverse=True)
+                    chosen = candidates[0]
+                    chosen_provider = "Library of Congress"
+                    print("LOC MATCH:", query, "->", chosen[1].get("title"), flush=True)
+                    break
+            except Exception as error:
+                print("LOC SEARCH ERROR:", query, repr(error), flush=True)
+
+    if not chosen:
+        for query in (name, f"{name} {cname}"):
+            try:
+                records = met_search(query)
+                candidates = []
+                for obj in records:
+                    title = obj.get("title", "")
+                    score = rank_candidate(title, name)
+                    if score >= 1:
+                        page = {"title": title, "source_page": obj.get("objectURL", "")}
+                        metadata = {
+                            "LicenseShortName": {"value": "CC0 – The Met Open Access public domain"},
+                            "LicenseUrl": {"value": "https://creativecommons.org/publicdomain/zero/1.0/"},
+                            "Artist": {"value": obj.get("artistDisplay", "")},
+                            "AttributionRequired": {"value": "false"}
+                        }
+                        info = {"mime": "image/jpeg", "extmetadata": metadata}
+                        candidates.append((score, page, info, obj["primaryImage"]))
+                if candidates:
+                    candidates.sort(key=lambda row: row[0], reverse=True)
+                    chosen = candidates[0]
+                    chosen_provider = "The Metropolitan Museum of Art"
+                    print("MET MATCH:", query, "->", chosen[1].get("title"), flush=True)
+                    break
+            except Exception as error:
+                print("MET SEARCH ERROR:", query, repr(error), flush=True)
+
     aliases = {
         "lamborghini-1": [("Lamborghini Miura", "Lamborghini Miura")],
         "lamborghini-4": [("Lamborghini Murcielago", "Lamborghini Murcielago"),
@@ -365,4 +450,4 @@ print(
 )
 print("LOCAL PHOTO FILES:", len([p for p in out.glob("*.jpg") if p.is_file()]))
 if missing:
-    print("Items using placeholders:", " | ".join(missing))
+    print("Items still missing photos (no placeholder created):", " | ".join(missing))

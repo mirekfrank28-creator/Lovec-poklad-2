@@ -421,7 +421,7 @@ function onPosition(pos){
  if(true){
   if(currentCellKey===null){
    if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
-   if(candidateCount>=3&&Date.now()-candidateSince>=2500){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
+   if(candidateCount>=2&&Date.now()-candidateSince>=500){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
   }else if(candidate===currentCellKey){
    candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
   }else{

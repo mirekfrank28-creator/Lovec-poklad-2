@@ -1489,5 +1489,17 @@
     "license": "CC BY 2.0",
     "license_url": "https://creativecommons.org/licenses/by/2.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/ships-4.jpg",
+    "item": "Queen Mary 2",
+    "collection": "Lodě",
+    "commons_title": "Mary, Queen of Scots (frontispiece, from \"Literary Magazine & British Review,\" volume 2)",
+    "source_page": "https://www.metmuseum.org/art/collection/search/641594",
+    "provider": "The Metropolitan Museum of Art",
+    "artist": "",
+    "license": "CC0 – The Met Open Access public domain",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution_required": "false"
   }
 ]

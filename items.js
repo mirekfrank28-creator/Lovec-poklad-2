@@ -7,20 +7,21 @@ window.LOVEC_CATALOG = {
     legendary: { label: "Legendary" }
   },
   rarityWeights: { common: 65, rare: 25, epic: 9, legendary: 1 },
+  // Základní herní hodnota běžného kusu celé kolekce v USD.
   collectionBaseValuesUSD: {
-    ferrari:8,lamborghini:8,porsche:7,supercars:9,"classic-cars":2.5,
-    motorcycles:2,hockey:3,football:3,watches:12,stamps:1,coins:2,
-    mammals:1,birds:1,dogs:1,cats:1,minerals:2,trains:2,aircraft:3,
-    ships:2,sneakers:3,cameras:3,instruments:3,vinyl:2,spacecraft:4,
-    technology:3,presidents:2,singers:2,actors:2.5
+    ferrari:150,lamborghini:120,porsche:80,supercars:200,"classic-cars":35,
+    motorcycles:25,hockey:8,football:8,watches:500,stamps:1,coins:5,
+    mammals:1,birds:1,dogs:1,cats:1,minerals:10,trains:25,aircraft:40,
+    ships:30,sneakers:80,cameras:60,instruments:75,vinyl:15,spacecraft:50,
+    technology:25,presidents:10,singers:10,actors:10
   },
-  rarityMultipliers: { common:1,rare:1.5,epic:2.5,legendary:4 },
-  collectionRarityMultipliers: {
-    stamps:{common:1,rare:10,epic:25,legendary:100},
-    dogs:{common:1,rare:1.25,epic:1.75,legendary:2.5},
-    cats:{common:1,rare:1.25,epic:1.75,legendary:2.5},
-    mammals:{common:1,rare:1.3,epic:1.8,legendary:2.5},
-    birds:{common:1,rare:1.3,epic:1.8,legendary:2.5}
+  // Navýšení proti základu podle vzácnosti; hodnoty jsou procenta, nikoli násobitele.
+  rarityMarkupPct: { common:0,rare:25,epic:75,legendary:150 },
+  // U některých sběratelských oborů je rozdíl mezi běžným a vzácným kusem výrazně větší.
+  collectionRarityMarkupPct: {
+    stamps:{common:0,rare:900,epic:2400,legendary:9900},
+    coins:{common:0,rare:100,epic:300,legendary:800},
+    watches:{common:0,rare:50,epic:150,legendary:400}
   },
   hexTreasureWeights: [60, 30, 10],
   collections: [

@@ -261,7 +261,283 @@ function showRewardCard(item){
  card.className='reward-card visible '+rarityClass+' '+collectionClass;
  card.style.setProperty('--collection-color',colors[0]);
  card.style.setProperty('--collection-bg',colors[1]);
- const artUrl=rewardArtwork(item); card.innerHTML='<div class="reward-card-top"><span>LOVEC POKLADŮ</span><span>'+escapeHTML(rarity.label)+'</span></div><div class="reward-art-wrap"><div class="reward-art-frame"><img class="reward-art" alt="'+escapeHTML(item.name)+'" src="'+artUrl+'" data-item-id="'+escapeHTML(item.id)+'"></div></div><div class="reward-card-name">'+escapeHTML(item.name)+'</div><div class="reward-card-description">'+escapeHTML(item.description||'')+'</div><div class="reward-card-bottom"><span class="reward-card-number-bottom">№ '+String(item.catalogNumber||catalogCardNumber(item.id)).padStart(3,"0")+'</span><span class="xp">+'+Number(item.xp||0)+'</span><span class="collection-tag">'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>'; loadCatalogPhoto(item,card.querySelector(".reward-art"),artUrl);
+ const artUrl=rewardArtwork(item); card.innerHTML='<div class="reward-card-top"><span>LOVEC POKLADŮ</span><span>'+escapeHTML(rarity.label)+'</span></div><div class="reward-art-wrap"><div class="reward-art-frame"><img class="reward-art" alt="'+escapeHTML(item.name)+'" src="'+artUrl+'" data-item-id="'+escapeHTML(item.id)+'"></div></div><div class="reward-card-name">'+escapeHTML(item.name)+'</div><div class="reward-card-description">'+escapeHTML(item.description||'')+'</div><div class="reward-card-bottom"><span class="reward-card-number-bottom">№ '+String(item.catalogNumber||catalogCardNumber(item.id)).padStart(3,"0")+'</span><span class="xp"><span class="collection-tag">'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>'; loadCatalogPhoto(item,card.querySelector(".reward-art"),artUrl);
+}
+function openInfo(which){
+ const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});
+ $('infoTitle').textContent=which==='inventory'?'Můj inventář':which==='collections'?'Moje kolekce':which==='market'?'Burza pokladů':which==='mail'?'Soukromá pošta':'Žebříček hráčů';
+ if(which==='market'){
+  $('infoContent').innerHTML='<div style="display:grid;gap:10px"><div><b>Jak bude burza fungovat</b><p>Vystavíš předmět, který nabízíš, a vybereš až tři předměty, které hledáš. Ostatní hráči pošlou protinabídky. Obchod dokončí až potvrzení obou hráčů.</p></div><div style="border:1px solid #52677e;border-radius:10px;padding:10px"><b>Ukázková nabídka</b><p>Nabízím: Ferrari F40</p><p>Hledám: Porsche 918 Spyder, Bugatti Chiron nebo Lamborghini Miura</p><small style="color:#b9c6d6">Ukázkový obsah – nabídka není zveřejněna a nelze na ni odpovědět.</small></div><div style="border:1px solid #52677e;border-radius:10px;padding:10px"><b>Protinabídky</b><p>Hráč může nabídnout konkrétní předměty ze svého inventáře a připojit zprávu.</p><small style="color:#b9c6d6">Připraveno pro budoucí online verzi.</small></div><div class="notice">Obchodování zatím není aktivní. Žádné předměty se touto obrazovkou nepřesouvají.</div></div>';
+ }else if(which==='mail'){
+  $('infoContent').innerHTML='<b>Soukromá pošta</b><p>Zde budou soukromé konverzace mezi hráči, zprávy k protinabídkám a potvrzení obchodů.</p><div class="notice">Pošta je zatím pouze připravená ukázka. Zprávy se nikam neposílají.</div>';
+ }else if(which==='leaderboard'){
+  $('infoContent').innerHTML='<b>Žebříček hráčů</b><p>Světové a regionální pořadí podle celkové hodnoty sbírky a počtu nalezených předmětů.</p><div class="notice">V offline režimu nejsou k dispozici skuteční ostatní hráči. Žebříček se aktivuje až po připojení online databáze.</div>';
+ }else if(which==='inventory'){
+  if(!inventory.length){$('infoContent').textContent='Zatím nemáš žádné předměty. Vydej se hledat poklady.';}
+  else{
+   const grouped={};inventory.slice().reverse().forEach(item=>{(grouped[item.rarity]??=[]).push(item)});
+   const order=['legendary','epic','rare','common'];
+   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · 'hodnota '+formatUSD(totalCollectionValue())+'</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+(((window.LOVEC_CATALOG&&LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[r])||{label:r}).label)+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+formatUSD(item.priceUSD)</li>').join('')+'</ul>').join('');
+  }
+ }else{
+  renderCollections(owned);
+ }
+ $('infoModal').classList.remove('hidden');
+}
+
+
+function escapeHTML(value){return String(value).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;')}
+function renderCollections(owned){
+ const all=LOVEC_CATALOG.collections.map(c=>{
+  const unique=c.items.filter(item=>(owned[item.id]||0)>0).length,total=c.items.length;
+  const copies=c.items.reduce((n,item)=>n+(owned[item.id]||0),0),missing=total-unique;
+  const missingRarities=new Set(c.items.filter(item=>!(owned[item.id]>0)).map(item=>item.rarity));
+  return {collection:c,unique,total,copies,missing,percent:total?unique/total*100:0,missingRarities};
+ });
+ const totalItems=all.reduce((n,x)=>n+x.total,0),uniqueItems=all.reduce((n,x)=>n+x.unique,0),totalCopies=all.reduce((n,x)=>n+x.copies,0);
+ const overall=totalItems?Math.round(uniqueItems/totalItems*100):0;
+ $('infoContent').innerHTML='<div><strong>Tvůj sběratelský přehled</strong><div class="collection-summary"><div class="collection-metric"><b>'+overall+' %</b><small>Celkové dokončení</small></div><div class="collection-metric"><b>'+uniqueItems+' / '+totalItems+'</b><small>Unikátní předměty</small></div><div class="collection-metric"><b>'+totalCopies+'</b><small>Kusů v inventáři</small></div></div><div class="collection-progress"><span style="width:'+overall+'%"></span></div><div class="collection-filters"><input id="collectionSearch" type="search" placeholder="Hledat kolekci nebo předmět…"><select id="collectionStatus"><option value="all">Všechny kolekce</option><option value="started">Rozpracované</option><option value="empty">Bez jediného nálezu</option><option value="complete">Dokončené</option></select><select id="collectionRarity"><option value="all">Jakákoliv chybějící rarita</option><option value="common">Chybí Common</option><option value="rare">Chybí Rare</option><option value="epic">Chybí Epic</option><option value="legendary">Chybí Legendary</option></select><select id="collectionSort"><option value="desc">Nejvíce dokončené nahoře</option><option value="asc">Nejméně dokončené nahoře</option><option value="name">Podle názvu</option></select></div><div id="collectionResults"></div></div>';
+ const search=$('collectionSearch'),status=$('collectionStatus'),rarity=$('collectionRarity'),sort=$('collectionSort'),results=$('collectionResults');
+ const newestById={};inventory.forEach(entry=>{const stamp=Number(entry.obtainedAt)||0;if(stamp>(newestById[entry.id]||0))newestById[entry.id]=stamp});
+ let seenCards={};try{seenCards=JSON.parse(localStorage.getItem('lovecSeenCards')||'{}')||{}}catch(e){seenCards={}}
+ function render(){
+  const query=search.value.trim().toLocaleLowerCase('cs');
+  let list=all.filter(x=>{
+   const c=x.collection;
+   const matchesText=!query||c.name.toLocaleLowerCase('cs').includes(query)||c.items.some(i=>i.name.toLocaleLowerCase('cs').includes(query));
+   const matchesStatus=status.value==='all'||(status.value==='started'&&x.unique>0&&x.missing>0)||(status.value==='empty'&&x.unique===0)||(status.value==='complete'&&x.missing===0);
+   const matchesRarity=rarity.value==='all'||x.missingRarities.has(rarity.value);
+   return matchesText&&matchesStatus&&matchesRarity;
+  });
+  list.sort((a,b)=>sort.value==='asc'?a.percent-b.percent:sort.value==='name'?a.collection.name.localeCompare(b.collection.name,'cs'):b.percent-a.percent||a.collection.name.localeCompare(b.collection.name,'cs'));
+  if(!list.length){results.innerHTML='<div class="collection-empty">Žádná kolekce neodpovídá zvolenému filtru.</div>';return}
+  results.innerHTML=list.map(x=>{
+   const c=x.collection;
+   const rows=c.items.map(item=>{const qty=owned[item.id]||0;const isNew=qty>0&&newestById[item.id]>(Number(seenCards[item.id])||0);const rarityInfo=((window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{})[item.rarity]||{label:item.rarity||'Common'};const fallback=rewardArtwork(item);return '<div class="collection-item '+(qty?'owned':'missing')+'"><div class="collection-item-main"><div class="collection-thumb"><img loading="lazy" alt="'+escapeHTML(item.name)+'" src="'+fallback+'" data-item-id="'+escapeHTML(item.id)+'">'+(isNew?'<span class="new-card-badge">NEW</span>':'')+'</div><div class="collection-item-copy"><strong>'+(qty?'✓ ':'○ ')+escapeHTML(item.name)+'</strong><small>'+escapeHTML(rarityInfo.label||item.rarity||'Common')+' · '+formatUSD(item.priceUSD)</small><small>'+escapeHTML(item.description||'')+'</small></div></div><span class="collection-pill '+(qty?'found':'')+'">'+(qty?'Vlastníš '+qty+'×':'Chybí')+'</span></div>'}).join('');
+   return '<details class="collection-card"><summary><div class="collection-card-head"><span class="collection-card-name">'+escapeHTML(c.name)+'</span><span class="collection-percent">'+Math.round(x.percent)+' %</span></div><div class="collection-meta">'+x.unique+' / '+x.total+' unikátních · chybí '+x.missing+' · duplikáty '+(x.copies-x.unique)+'</div><div class="collection-progress"><span style="width:'+x.percent+'%"></span></div></summary><div class="collection-items">'+rows+'</div></details>';
+  }).join('');
+  results.querySelectorAll('details.collection-card').forEach(details=>details.addEventListener('toggle',()=>{if(!details.open)return;details.querySelectorAll('.collection-item.owned').forEach(row=>{const img=row.querySelector('.collection-thumb img');if(!img)return;const id=img.dataset.itemId;const stamp=newestById[id]||0;if(stamp>(Number(seenCards[id])||0))seenCards[id]=stamp;const badge=row.querySelector('.new-card-badge');if(badge)badge.remove()});try{localStorage.setItem('lovecSeenCards',JSON.stringify(seenCards))}catch(e){}details.querySelectorAll('.collection-thumb img').forEach(img=>{if(img.dataset.photoRequested)return;img.dataset.photoRequested='1';const item=LOVEC_CATALOG.collections.flatMap(c=>c.items).find(entry=>entry.id===img.dataset.itemId);if(item)loadCatalogPhoto(item,img,img.src)})}));
+ }
+ [search,status,rarity,sort].forEach(el=>el.addEventListener(el===search?'input':'change',render));
+ render();
+}
+function remainingMs(key){return 0} // TEST MODE: all fields are immediately available
+function formatRemaining(ms){const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return h+' h '+String(m).padStart(2,'0')+' min '+String(s).padStart(2,'0')+' s'}
+function refreshCooldownDisplay(){
+ if(!currentCellKey)return;
+ const left=remainingMs(currentCellKey);
+ if(left>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(left)+'</span>.'}
+ else if(hasFix&&!played.has(currentCellKey))$('hint').textContent='Jsi v poli '+currentCellKey.replace(',',' / ')+'. Právě toto jediné pole můžeš otevřít.';
+ updateActiveCell();
+}
+const HEX_AREA=250;
+const side=Math.sqrt(2*HEX_AREA/(3*Math.sqrt(3))); // regular hexagon area = 250 m²
+const root3=Math.sqrt(3);
+function localToLatLng(x,y,lat0,lon0){const lat=lat0+(y/111320);const lon=lon0+(x/(111320*GRID_COS));return [lat,lon]}
+function axialCoordinates(lat,lon){
+ const x=(lon-GRID_ANCHOR.lon)*111320*GRID_COS;
+ const y=(lat-GRID_ANCHOR.lat)*111320;
+ const qf=(root3/3*x-y/3)/side,rf=(2/3*y)/side;
+ let q=Math.round(qf),r=Math.round(rf),s=Math.round(-qf-rf);
+ const qd=Math.abs(q-qf),rd=Math.abs(r-rf),sd=Math.abs(s+qf+rf);
+ if(qd>rd&&qd>sd)q=-r-s;else if(rd>sd)r=-q-s;
+ return {q,r};
+}
+function drawGrid(){
+ // Build the same anchored 250 m² hex grid across the whole visible map area.
+ gridLayers.forEach(({poly})=>map.removeLayer(poly));gridLayers=[];
+ const bounds=map.getBounds().pad(.12);
+ const corners=[bounds.getNorthWest(),bounds.getNorthEast(),bounds.getSouthWest(),bounds.getSouthEast()];
+ const cells=corners.map(p=>axialCoordinates(p.lat,p.lng));
+ const qMin=Math.min(...cells.map(c=>c.q))-2,qMax=Math.max(...cells.map(c=>c.q))+2;
+ const rMin=Math.min(...cells.map(c=>c.r))-2,rMax=Math.max(...cells.map(c=>c.r))+2;
+ const total=(qMax-qMin+1)*(rMax-rMin+1);
+ // Prevent an extreme zoomed-out view from creating an excessive number of polygons.
+ if(total>2200)return;
+ for(let r=rMin;r<=rMax;r++)for(let q=qMin;q<=qMax;q++){
+  const x=root3*side*(q+r/2),y=1.5*side*r;
+  const key='250m:'+q+','+r,pts=[];
+  for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;pts.push(localToLatLng(x+side*Math.cos(a),y+side*Math.sin(a),GRID_ANCHOR.lat,GRID_ANCHOR.lon))}
+  const poly=L.polygon(pts,{color:'#8292a5',weight:1,fillOpacity:0,fillColor:'#8292a5',interactive:true});
+  poly.on('click',()=>{if(key!==currentCellKey)return;if(remainingMs(key)>0)return;openField(key,poly)});
+  poly.addTo(map);gridLayers.push({key,poly});
+ }
+ updateActiveCell();
+}
+map.on('moveend zoomend',drawGrid);
+function getCurrentCellKey(lat,lon){
+ const cell=axialCoordinates(lat,lon);
+ return '250m:'+cell.q+','+cell.r;
+}
+function updateActiveCell(){
+ gridLayers.forEach(({key,poly})=>{
+  const left=remainingMs(key),opened=left>0,active=key===currentCellKey;
+  // Cooldown red has priority; otherwise softly tint only the GPS-selected hex green.
+  poly.setStyle(opened
+   ? {color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20}
+   : active
+    ? {color:'#78b98a',weight:1.6,fillColor:'#78b98a',fillOpacity:.13}
+    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:0});
+  if(opened){
+   const label='<div class="hex-countdown"><strong>'+formatRemaining(left)+'</strong><small>do znovuotevření</small></div>';
+   if(!poly._cooldownLabel){
+    poly.unbindTooltip();
+    poly.bindTooltip(label,{permanent:true,direction:'center',offset:[0,0],opacity:1,interactive:false,className:'hex-countdown-tooltip'});
+    poly._cooldownLabel=true;
+   }else poly.setTooltipContent(label);
+   if(!poly.isTooltipOpen())poly.openTooltip();
+  }else if(poly._cooldownLabel){
+   poly.unbindTooltip();
+   poly._cooldownLabel=false;
+  }
+ });
+}
+function setStatus(text){}
+function onPosition(pos){
+ try{localStorage.setItem('lovecLocationPermission','granted')}catch(e){}
+ const {latitude:lat,longitude:lon,accuracy}=pos.coords;
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(accuracy))return;
+ hasFix=true;
+ // Keep receiving fixes even when the reported accuracy radius is wide; do not expose GPS diagnostics to players.
+ // Median of recent fixes removes isolated GPS jumps.
+ gpsSamples.push({lat,lon,accuracy});
+ if(gpsSamples.length>5)gpsSamples.shift();
+ const median=(values)=>{const a=values.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+ const targetLat=median(gpsSamples.map(p=>p.lat));
+ const targetLon=median(gpsSamples.map(p=>p.lon));
+ const bestAccuracy=median(gpsSamples.map(p=>p.accuracy));
+ if(filteredLat===null){filteredLat=targetLat;filteredLon=targetLon}
+ else{
+  const distance=L.latLng(filteredLat,filteredLon).distanceTo([targetLat,targetLon]);
+  // Ignore normal hand/device jitter; follow genuine movement gradually.
+  const deadBand=Math.max(2.5,Math.min(6,bestAccuracy*.45));
+  if(distance>deadBand){
+   const alpha=distance>12?.45:(bestAccuracy<=8?.28:.16);
+   filteredLat+=(targetLat-filteredLat)*alpha;
+   filteredLon+=(targetLon-filteredLon)*alpha;
+  }
+ }
+ if(!playerMarker)playerMarker=L.marker([filteredLat,filteredLon],{icon:playerIcon,zIndexOffset:1000}).addTo(map).bindTooltip('Tvoje poloha');
+ else playerMarker.setLatLng([filteredLat,filteredLon]);
+ if(accuracyCircle){map.removeLayer(accuracyCircle);accuracyCircle=null;}
+ if(gridLayers.length===0){map.setView([filteredLat,filteredLon],19);drawGrid();}
+ const candidate=getCurrentCellKey(filteredLat,filteredLon);
+ // A different hex is accepted only after accurate, continuous GPS dwell.
+ if(true){
+  if(currentCellKey===null){
+   if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
+   if(candidateCount>=2&&Date.now()-candidateSince>=500){currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;}
+  }else if(candidate===currentCellKey){
+   candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+  }else{
+   if(candidateCellKey!==candidate){candidateCellKey=candidate;candidateSince=Date.now();candidateCount=1}else candidateCount++;
+   const moved=lastAcceptedLat===null?999:L.latLng(lastAcceptedLat,lastAcceptedLon).distanceTo([filteredLat,filteredLon]);
+   if(candidateCount>=3&&Date.now()-candidateSince>=2500&&moved>=2){
+    currentCellKey=candidate;candidateCellKey=null;candidateSince=0;candidateCount=0;lastAcceptedLat=filteredLat;lastAcceptedLon=filteredLon;
+   }
+  }
+ }else{candidateCellKey=null;candidateSince=0;candidateCount=0;}
+ updateActiveCell();
+ if(map.getCenter().distanceTo(L.latLng(filteredLat,filteredLon))>35){map.panTo([filteredLat,filteredLon],{animate:true});}
+ refreshCooldownDisplay();
+}
+function onError(err){
+ if(err.code===1){try{localStorage.setItem('lovecLocationPermission','denied')}catch(e){}}
+ // Intentionally silent: never display GPS permission or accuracy messages in the game UI.
+}
+function startGPS(){
+ if(!navigator.geolocation){setStatus('<strong>Tento prohlížeč nepodporuje GPS.</strong>');return}
+
+ navigator.geolocation.getCurrentPosition(onPosition,onError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+}
+function openField(key,poly){
+ if(!hasFix||key!==currentCellKey){$('hint').textContent='Poklad můžeš otevřít pouze v poli, ve kterém právě stojíš.';return}
+ if(remainingMs(key)>0){$('hint').innerHTML='Toto pole je po hledání uzamčeno. Znovu můžeš hledat za <span class="cooldown">'+formatRemaining(remainingMs(key))+'</span>.';return}
+ activeCell={key,poly};winningChests=[];
+ const treasureCount=rollTreasureCount();while(winningChests.length<treasureCount){const n=Math.floor(Math.random()*9);if(!winningChests.includes(n))winningChests.push(n)}
+ roundDone=false;attemptCount=0;roundFound=0;
+ $('fieldTitle').textContent='Pole '+key.replace(',',' / ');
+ $('result').textContent='Vyber první truhlu.';
+ $('rewardCard').classList.remove('visible');$('rewardCard').innerHTML='';
+ $('chests').innerHTML='';
+ for(let i=0;i<9;i++){const button=document.createElement('button');button.className='chest';button.setAttribute('aria-label','Truhla '+(i+1));button.innerHTML='<span>🔒</span>';button.onclick=()=>chooseChest(i,button);$('chests').appendChild(button)}
+ $('closeModal').disabled=true;$('closeModal').textContent='Nejdřív dokonči 3 pokusy';
+ updateAttempts();
+ $('chestModal').classList.remove('hidden');
+}
+function updateAttempts(){
+ const dots=$('attempts').querySelectorAll('.attempt-dot');
+ dots.forEach((dot,i)=>{dot.classList.toggle('used',i<attemptCount);dot.textContent=i<attemptCount?'✓':String(i+1)});
+}
+function chooseChest(i,button){
+ if(roundDone||button.disabled)return;
+ attemptCount++;button.disabled=true;button.classList.add('opened');
+ if(winningChests.includes(i)){
+  const item=awardItem();roundFound++;button.classList.add('reward');button.innerHTML='<span>✓</span>';showRewardCard(item);
+  $('result').textContent='Našel jsi tento předmět! Zbývají '+(3-attemptCount)+' pokusy.';
+ }else{
+  button.classList.add('empty');button.innerHTML='<span>🪵</span>';
+ }
+ updateAttempts();
+ const remaining=3-attemptCount;
+ if(attemptCount<3){
+  if(!winningChests.includes(i))$('result').textContent='Prázdná truhla. Zbývají '+remaining+' pokusy.';
+  return;
+ }
+ roundDone=true;cooldowns[activeCell.key]=Date.now()+COOLDOWN_MS;saveCooldowns();played.add(activeCell.key);found++;try{localStorage.setItem('lovecFound',String(found))}catch(e){}
+ // End the round without revealing any unopened chests.
+ // Only the three selected chests keep their discovered contents visible.
+ [...$('chests').children].forEach(chest=>{chest.disabled=true;});
+ $('result').textContent='Konec hledání: získal jsi '+roundFound+' '+(roundFound===1?'předmět':roundFound>=2&&roundFound<=4?'předměty':'předmětů')+'. Celkem máš '+inventory.length+' '+(inventory.length===1?'předmět':inventory.length>=2&&inventory.length<=4?'předměty':'předmětů')+' a 'v hodnotě '+formatUSD(totalCollectionValue())+'.';
+ activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
+ $('found').textContent=found;updateInventoryStats();
+ $('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Testovací režim: můžeš pokračovat bez čekání.';
+ $('closeModal').disabled=false;$('closeModal').textContent='Zavřít';updateActiveCell();
+}
+$('collectionsBtn').onclick=()=>openInfo('collections');
+$('marketBtn').onclick=()=>openInfo('market');
+$('mailBtn').onclick=()=>openInfo('mail');
+$('leaderboardBtn').onclick=()=>openInfo('leaderboard');
+$('closeInfo').onclick=()=>$('infoModal').classList.add('hidden');
+$('infoModal').addEventListener('click',e=>{if(e.target===$('infoModal'))$('infoModal').classList.add('hidden')});
+updateInventoryStats();
+setTimeout(refreshMapLayout,300);
+$('closeModal').onclick=()=>{if(roundDone)$('chestModal').classList.add('hidden')};
+$('chestModal').addEventListener('click',e=>{if(e.target===$('chestModal')&&roundDone)$('chestModal').classList.add('hidden')});
+
+if(location.protocol!=='https:'&&location.hostname!=='localhost'){}
+else {
+ // Ask the browser for the current permission state; the browser, not the web app, stores the actual grant.
+ if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted'){try{localStorage.setItem('lovecLocationPermission','granted')}catch(e){}}else if(p.state==='denied'){}p.onchange=()=>{if(p.state==='granted')startGPS();};}).catch(()=>{});}
+ startGPS();
+}
+setInterval(()=>{updateActiveCell();if(currentCellKey)refreshCooldownDisplay()},1000);
+})();
+}
+startLovecGame();
+</script>
+<script>
+(function(){
+ const box=document.getElementById('mapDebug');
+ const started=Date.now();
+ window.addEventListener('error',function(e){
+  if(box && e.message) box.textContent='Chyba při spuštění: '+e.message+' ('+(e.filename||'skript')+':'+(e.lineno||'?')+')';
+ });
+ window.addEventListener('unhandledrejection',function(e){
+  if(box) box.textContent='Chyba aplikace: '+String(e.reason&&e.reason.message||e.reason||'neznámá chyba');
+ });
+ setTimeout(function(){
+  const map=document.getElementById('map');
+  const ready=map&&map.classList.contains('leaflet-container');
+  if(!ready && box && box.textContent==='Načítám mapu…'){
+   box.textContent=typeof window.L==='undefined'
+    ? 'Mapa se nespustila: nenačetla se knihovna Leaflet. Zkontroluji její soubory.'
+    : 'Mapa se nespustila: inicializace aplikace se zastavila. Zkusím bezpečné opětovné spuštění.';
+  }
+ },4000);
+})();
+</script></body></html>+Number(item.priceUSD||0).toLocaleString("en-US")+'</span><span class="collection-tag">'+escapeHTML(item.collectionName||'Kolekce')+'</span></div>'; loadCatalogPhoto(item,card.querySelector(".reward-art"),artUrl);
 }
 function openInfo(which){
  const owned={};inventory.forEach(item=>{owned[item.id]=(owned[item.id]||0)+1});

@@ -100,9 +100,9 @@ function saveInventory(){try{localStorage.setItem('lovecInventory',JSON.stringif
 function itemValueUSD(item){
  const catalog=window.LOVEC_CATALOG||{};
  const base=Number((catalog.collectionBaseValuesUSD||{})[item.collectionId]||1);
- const custom=(catalog.collectionRarityMultipliers||{})[item.collectionId];
- const multiplier=Number((custom||catalog.rarityMultipliers||{})[item.rarity]||1);
- return Math.round(base*multiplier*100)/100;
+ const custom=(catalog.collectionRarityMarkupPct||{})[item.collectionId];
+ const markup=Number((custom||catalog.rarityMarkupPct||{})[item.rarity]||0);
+ return Math.round(base*(1+markup/100)*100)/100;
 }
 function accountValue(){return inventory.reduce((sum,item)=>sum+itemValueUSD(item),0)}
 function formatUSD(value){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2}).format(value)}

@@ -97,10 +97,16 @@ try{inventory=JSON.parse(localStorage.getItem('lovecInventory')||'[]')||[]}catch
 
 function saveCooldowns(){try{localStorage.setItem('lovecCooldowns',JSON.stringify(cooldowns))}catch(e){}}
 function saveInventory(){try{localStorage.setItem('lovecInventory',JSON.stringify(inventory))}catch(e){}}
-function isVerifiedMarketValue(item){return Number.isFinite(Number(item.marketValueUSD))&&item.marketValueUSD!==null&&item.marketValueUSD!==""&&!!item.valuationSource&&!!item.valuationDate}
-function accountValue(){return inventory.length&&inventory.every(isVerifiedMarketValue)?inventory.reduce((sum,item)=>sum+Number(item.marketValueUSD),0):null}
-function formatUSD(value){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(value)}
-function itemValueLabel(item){return isVerifiedMarketValue(item)?formatUSD(Number(item.marketValueUSD)):"Cena neověřena"}
+function itemValueUSD(item){
+ const catalog=window.LOVEC_CATALOG||{};
+ const base=Number((catalog.collectionBaseValuesUSD||{})[item.collectionId]||1);
+ const custom=(catalog.collectionRarityMultipliers||{})[item.collectionId];
+ const multiplier=Number((custom||catalog.rarityMultipliers||{})[item.rarity]||1);
+ return Math.round(base*multiplier*100)/100;
+}
+function accountValue(){return inventory.reduce((sum,item)=>sum+itemValueUSD(item),0)}
+function formatUSD(value){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2}).format(value)}
+function itemValueLabel(item){return formatUSD(itemValueUSD(item))}
 function collectionCompletion(){const all=LOVEC_CATALOG.collections;const owned=new Set(inventory.map(item=>item.id));const total=all.reduce((n,c)=>n+c.items.length,0);const found=all.reduce((n,c)=>n+c.items.filter(item=>owned.has(item.id)).length,0);return total?Math.round(found/total*100):0}
 function updateInventoryStats(){const value=accountValue();const target=$('accountValue');if(target)target.textContent=value===null?(inventory.length?'—':formatUSD(0)):formatUSD(value);const badge=$('collectionMenuPercent');if(badge)badge.textContent=collectionCompletion()+' %'}
 function chooseWeighted(entries){let roll=Math.random()*entries.reduce((a,b)=>a+b[1],0);for(const entry of entries){roll-=entry[1];if(roll<0)return entry[0]}return entries[entries.length-1][0]}
@@ -110,7 +116,7 @@ function rollItem(){
  const pool=LOVEC_CATALOG.collections.flatMap(c=>c.items).filter(item=>item.rarity===rarity);
  return pool[Math.floor(Math.random()*pool.length)];
 }
-function awardItem(){const source=rollItem();const item={...source,marketValueUSD:null,valuationSource:null,valuationDate:null,obtainedAt:Date.now()};inventory.push(item);saveInventory();updateInventoryStats();return item}
+function awardItem(){const source=rollItem();const item={...source,marketValueUSD:itemValueUSD(source),valuationSource:'game-collection-scale-v1',valuationDate:new Date().toISOString().slice(0,10),obtainedAt:Date.now()};inventory.push(item);saveInventory();updateInventoryStats();return item}
 function rewardArtwork(item){
  const id=item.collectionId||'';
  const common='<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f8e6b2"/><stop offset=".48" stop-color="#bd9146"/><stop offset="1" stop-color="#62451f"/></linearGradient><linearGradient id="paint" x2="0" y2="1"><stop stop-color="#f4d18a"/><stop offset="1" stop-color="#a96b2c"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs><ellipse cx="320" cy="340" rx="190" ry="20" fill="#020914" opacity=".5" filter="url(#shadow)"/>';
@@ -262,7 +268,7 @@ function openInfo(which){
  }else if(which==='mail'){
   $('infoContent').innerHTML='<b>Soukromá pošta</b><p>Zde budou soukromé konverzace mezi hráči, zprávy k protinabídkám a potvrzení obchodů.</p><div class="notice">Pošta je zatím pouze připravená ukázka. Zprávy se nikam neposílají.</div>';
  }else if(which==='leaderboard'){
-  $('infoContent').innerHTML='<b>Žebříček hráčů</b><p>Světové a regionální pořadí podle celkové ověřené tržní hodnoty inventáře v USD.</p><div class="notice">V offline režimu nejsou k dispozici skuteční ostatní hráči. Žebříček se aktivuje až po připojení online databáze.</div>';
+  $('infoContent').innerHTML='<b>Žebříček hráčů</b><p>Světové a regionální pořadí podle celkové hodnoty inventáře podle herního ceníku kolekcí v USD.</p><div class="notice">V offline režimu nejsou k dispozici skuteční ostatní hráči. Žebříček se aktivuje až po připojení online databáze.</div>';
  }else if(which==='inventory'){
   if(!inventory.length){$('infoContent').textContent='Zatím nemáš žádné předměty. Vydej se hledat poklady.';}
   else{
@@ -283,7 +289,7 @@ function renderCollections(owned){
   const unique=c.items.filter(item=>(owned[item.id]||0)>0).length,total=c.items.length;
   const copies=c.items.reduce((n,item)=>n+(owned[item.id]||0),0),missing=total-unique;
   const missingRarities=new Set(c.items.filter(item=>!(owned[item.id]>0)).map(item=>item.rarity));
-  return {collection:c,unique,total,copies,missing,percent:total?unique/total*100:0,missingRarities};
+  const value=c.items.reduce((sum,item)=>sum+(owned[item.id]||0)*itemValueUSD(item),0); return {collection:c,unique,total,copies,missing,value,percent:total?unique/total*100:0,missingRarities};
  });
  const totalItems=all.reduce((n,x)=>n+x.total,0),uniqueItems=all.reduce((n,x)=>n+x.unique,0),totalCopies=all.reduce((n,x)=>n+x.copies,0);
  const overall=totalItems?Math.round(uniqueItems/totalItems*100):0;

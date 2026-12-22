@@ -158,14 +158,14 @@ function rewardArtwork(item){
 }
 // Obrázek se načítá nejprve z lokálního katalogu. Když soubor chybí,
  // zobrazí se SVG náhradní motiv a odhalovací vrstva se vždy bezpečně zavře.
-const catalogPhotoCacheKey='lovecCatalogPhotoUrlsV2';
+const catalogPhotoCacheKey='lovecCatalogPhotoUrlsV3';
 function readCatalogPhotoCache(){try{return JSON.parse(localStorage.getItem(catalogPhotoCacheKey)||'{}')}catch(e){return {}}}
 function loadCatalogPhoto(item,img,fallback){
- if(!img||!item||!item.id||img.dataset.photoLoading==='1')return;
+ if(!img||!item||!item.id||img.dataset.photoLoading==='1'||img.dataset.photoLoading==='done')return;
  img.dataset.photoLoading='1';
  const fallbackUrl=fallback||rewardArtwork(item);
  const isReward=!!img.closest('.reward-art-frame');
- let finished=false;
+ let finished=false,remoteStarted=false;
  const reveal=()=>{
   if(finished)return;
   finished=true;
@@ -184,36 +184,44 @@ function loadCatalogPhoto(item,img,fallback){
  const usePhoto=url=>{
   if(!url||!/^https:\/\//i.test(url)){showFallback();return}
   img.onload=()=>{img.dataset.photoLoading='done';reveal()};
-  img.onerror=()=>{delete cache[item.id];try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){};showFallback()};
+  img.onerror=()=>{delete cache[item.id];try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){};if(!remoteStarted)startRemoteSearch();else showFallback()};
   img.src=url;
+ };
+ const startRemoteSearch=()=>{
+  if(remoteStarted)return;
+  remoteStarted=true;
+  const query=String(item.imageQuery||item.name||'').replace(/[()"]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
+  const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('filetype:bitmap '+query)+'&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*';
+  let settled=false;
+  const timeout=setTimeout(()=>{if(!settled){settled=true;showFallback()}},isReward?7500:10000);
+  fetch(api,{mode:'cors'}).then(response=>{if(!response.ok)throw new Error('Commons HTTP '+response.status);return response.json()}).then(data=>{
+   if(settled)return;
+   const pages=Object.values(data.query&&data.query.pages||{});
+   const candidates=pages.filter(page=>page.imageinfo&&page.imageinfo[0]&&/^image\/(jpeg|png|webp)$/i.test(page.imageinfo[0].mime||''));
+   if(!candidates.length)throw new Error('No matching Commons image');
+   const tokens=String(item.name||'').toLocaleLowerCase().split(/[^a-z0-9á-ž]+/i).filter(word=>word.length>3);
+   const ranked=candidates.map((page,index)=>{
+    const title=String(page.title||'').toLocaleLowerCase();
+    const score=tokens.reduce((sum,word)=>sum+(title.includes(word)?2:0),0);
+    return {page,index,score};
+   }).sort((a,b)=>b.score-a.score||a.index-b.index);
+   const info=ranked[0].page.imageinfo[0],url=info.thumburl||info.url;
+   if(!url||!/^https:\/\//i.test(url))throw new Error('Invalid image URL');
+   cache[item.id]=url;try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
+   settled=true;clearTimeout(timeout);
+   img.onload=()=>{img.dataset.photoLoading='done';reveal()};
+   img.onerror=showFallback;
+   img.src=url;
+  }).catch(()=>{if(settled)return;settled=true;clearTimeout(timeout);showFallback()});
  };
  const cached=cache[item.id];
  if(cached){usePhoto(cached);return}
- // Wikimedia Commons poskytuje volně dostupné fotografie a API s povoleným CORS.
- const query=String(item.imageQuery||item.name||'').replace(/[()"]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
- const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('filetype:bitmap '+query)+'&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*';
- let settled=false;
- const timeout=setTimeout(()=>{if(!settled){settled=true;showFallback()}},isReward?2600:9000);
- fetch(api,{mode:'cors'}).then(response=>{if(!response.ok)throw new Error('Commons HTTP '+response.status);return response.json()}).then(data=>{
-  if(settled)return;
-  const pages=Object.values(data.query&&data.query.pages||{});
-  const candidates=pages.filter(page=>page.imageinfo&&page.imageinfo[0]&&/^image\/(jpeg|png|webp)$/i.test(page.imageinfo[0].mime||''));
-  if(!candidates.length)throw new Error('No matching Commons image');
-  const tokens=String(item.name||'').toLocaleLowerCase().split(/[^a-z0-9á-ž]+/i).filter(word=>word.length>3);
-  const ranked=candidates.map((page,index)=>{
-   const title=String(page.title||'').toLocaleLowerCase();
-   const score=tokens.reduce((sum,word)=>sum+(title.includes(word)?2:0),0);
-   return {page,index,score};
-  }).sort((a,b)=>b.score-a.score||a.index-b.index);
-  const info=ranked[0].page.imageinfo[0],url=info.thumburl||info.url;
-  if(!url||!/^https:\/\//i.test(url))throw new Error('Invalid image URL');
-  cache[item.id]=url;
-  try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
-  settled=true;clearTimeout(timeout);usePhoto(url);
- }).catch(()=>{
-  if(settled)return;settled=true;clearTimeout(timeout);showFallback();
- });
- // Odhalovací animace nesmí čekat na pomalý externí server.
+ // Prefer a photo shipped with the game: no external request and works offline.
+ const localUrl='./images/items/'+encodeURIComponent(item.id)+'.jpg';
+ img.onload=()=>{img.dataset.photoLoading='done';reveal()};
+ img.onerror=()=>{img.onload=null;img.onerror=null;startRemoteSearch()};
+ img.src=localUrl;
+ // Never leave the reveal animation covering the reward indefinitely.
  if(isReward)setTimeout(()=>{if(!finished){img.dataset.photoLoading='done';reveal()}},1800);
 }
 function catalogCardNumber(itemId){let n=0;for(const collection of LOVEC_CATALOG.collections){for(const entry of collection.items){n++;if(entry.id===itemId)return n}}return 0}

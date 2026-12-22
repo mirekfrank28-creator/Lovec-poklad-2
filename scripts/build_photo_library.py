@@ -127,7 +127,7 @@ def api(query):
 
 def openverse_api(query):
     params = {
-        "q": query, "page": 1, "page_size": 20,
+        "q": query, "page": 1, "page_size": 50,
         "license": "by,by-sa,cc0,pdm", "mature": "false"
     }
     url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
@@ -145,16 +145,19 @@ def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2]
 
 def rank_candidate(title, name):
+    # Allow partial title matches: image archives often use model aliases,
+    # abbreviated names, or add camera/location words to the title.
     title_tokens = set(tokens(title.replace("_", " ")))
     wanted = tokens(name)
     if not wanted:
         return -1
     matched = sum(word in title_tokens for word in wanted)
-    if matched != len(wanted):
+    coverage = matched / len(wanted)
+    if coverage < 0.67:
         return -1
     normalized_title = " " + " ".join(tokens(title.replace("_", " "))) + " "
     phrase = " " + " ".join(wanted) + " "
-    return 100 + (40 if phrase in normalized_title else 0) + len(wanted)
+    return int(coverage * 100) + (35 if phrase in normalized_title else 0) + matched
 
 def text_wrap(draw, text, font, max_width):
     words = text.split()
@@ -269,37 +272,47 @@ for cid, item_index, name, cname in collections:
         continue
 
     chosen = None
-    try:
-        results = openverse_api(name).get("results", [])
-        candidates = []
-        for result in results:
-            title = result.get("title", "")
-            score = rank_candidate(title, name)
-            image_url = result.get("url")
-            license_name = (result.get("license") or "").casefold()
-            if score >= 0 and image_url and license_name in {"by", "by-sa", "cc0", "pdm"}:
-                ext = (result.get("filetype") or "").lower()
-                mime = "image/png" if ext == "png" else "image/webp" if ext == "webp" else "image/jpeg"
-                metadata = {
-                    "LicenseShortName": {"value": f"CC {license_name.upper()}"},
-                    "LicenseUrl": {"value": result.get("license_url", "")},
-                    "Artist": {"value": result.get("creator", "")},
-                    "AttributionRequired": {"value": "true" if license_name in ("by", "by-sa") else "false"}
-                }
-                page = {
-                    "title": title,
-                    "source_page": result.get("foreign_landing_url") or result.get("detail_url", "")
-                }
-                info = {"mime": mime, "thumburl": image_url, "extmetadata": metadata}
-                candidates.append((score, page, info, image_url))
-        if candidates:
-            candidates.sort(key=lambda row: row[0], reverse=True)
-            chosen = candidates[0]
-            print("OPENVERSE MATCH:", name, "->", chosen[1].get("title"), flush=True)
-    except RateLimitExhausted:
-        print("OPENVERSE RATE LIMIT: falling back to Wikimedia Commons for", name, flush=True)
-    except Exception as error:
-        print("OPENVERSE SEARCH ERROR:", name, repr(error), flush=True)
+    # Broaden discovery: Openverse aggregates several openly licensed archives.
+    # Try the exact item, item + collection context, and a less restrictive phrase.
+    search_queries = list(dict.fromkeys([
+        name,
+        f"{name} {cname}",
+        " ".join(tokens(name)),
+    ]))
+    for query in search_queries:
+        try:
+            results = openverse_api(query).get("results", [])
+            candidates = []
+            for result in results:
+                title = result.get("title", "")
+                score = rank_candidate(title, name)
+                image_url = result.get("url")
+                license_name = (result.get("license") or "").casefold()
+                if score >= 0 and image_url and license_name in {"by", "by-sa", "cc0", "pdm"}:
+                    ext = (result.get("filetype") or "").lower()
+                    mime = "image/png" if ext == "png" else "image/webp" if ext == "webp" else "image/jpeg"
+                    metadata = {
+                        "LicenseShortName": {"value": f"CC {license_name.upper()}"},
+                        "LicenseUrl": {"value": result.get("license_url", "")},
+                        "Artist": {"value": result.get("creator", "")},
+                        "AttributionRequired": {"value": "true" if license_name in ("by", "by-sa") else "false"}
+                    }
+                    page = {
+                        "title": title,
+                        "source_page": result.get("foreign_landing_url") or result.get("detail_url", "")
+                    }
+                    info = {"mime": mime, "thumburl": image_url, "extmetadata": metadata}
+                    candidates.append((score, page, info, image_url))
+            if candidates:
+                candidates.sort(key=lambda row: row[0], reverse=True)
+                chosen = candidates[0]
+                print("OPENVERSE MATCH:", query, "->", chosen[1].get("title"), flush=True)
+                break
+        except RateLimitExhausted:
+            print("OPENVERSE RATE LIMIT: falling back to Wikimedia Commons for", name, flush=True)
+            break
+        except Exception as error:
+            print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
 
     aliases = {
         "lamborghini-1": [("Lamborghini Miura", "Lamborghini Miura")],
@@ -314,7 +327,7 @@ for cid, item_index, name, cname in collections:
         "vinyl-4": [("David Bowie Ziggy Stardust album cover", "Ziggy Stardust")],
     }
     if not chosen:
-        search_terms = [(f'"{name}"', name), (f'"{name}" {cname}', name)]
+        search_terms = [(name, name), (f"{name} {cname}", name)]
         search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
         for query, match_name in search_terms:
             try:
@@ -332,16 +345,15 @@ for cid, item_index, name, cname in collections:
                 if candidates:
                     candidates.sort(key=lambda row: row[0], reverse=True)
                     chosen = candidates[0]
+                    print("COMMONS MATCH:", query, "->", chosen[1].get("title"), flush=True)
                     break
             except RateLimitExhausted:
                 raise
             except Exception as error:
-                print("COMMONS SEARCH ERROR:", name, repr(error))
+                print("COMMONS SEARCH ERROR:", name, repr(error), flush=True)
     if not chosen:
         missing.append(name)
-        if make_placeholder(target, relative, cid, item_index, name, cname, "No verified source photo found"):
-            placeholder_count += 1
-            save_manifest()
+        print("NO VERIFIED PHOTO:", name, flush=True)
         continue
 
     score, page, info, url = chosen
@@ -385,8 +397,6 @@ for cid, item_index, name, cname in collections:
         target.unlink(missing_ok=True)
         missing.append(name)
         print("DOWNLOAD ERROR:", name, repr(error))
-        if make_placeholder(target, relative, cid, item_index, name, cname, "Download failed, placeholder generated"):
-            placeholder_count += 1
         save_manifest()
 
 save_manifest()

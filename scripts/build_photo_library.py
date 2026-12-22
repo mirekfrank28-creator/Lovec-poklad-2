@@ -424,6 +424,7 @@ for cid, item_index, name, cname in collections:
                 if candidates:
                     candidates.sort(key=lambda row: row[0], reverse=True)
                     chosen = candidates[0]
+                    chosen_provider = "Openverse"
                     print("OPENVERSE MATCH:", query, "->", chosen[1].get("title"), flush=True)
                     break
             except urllib.error.HTTPError as error:
@@ -605,8 +606,18 @@ for cid, item_index, name, cname in collections:
             raise
         except Exception as error:
             target.unlink(missing_ok=True)
-            missing.append(name)
-            print("DOWNLOAD ERROR:", name, repr(error))
+            if (isinstance(error, urllib.error.HTTPError)
+                    and error.code == 403
+                    and chosen_provider == "Openverse"):
+                # Openverse found a candidate but its file host denied the download.
+                # Disable Openverse for this run and retry this item through other archives.
+                openverse_disabled = True
+                current_position = collections.index((cid, item_index, name, cname))
+                collections.insert(current_position + 1, (cid, item_index, name, cname))
+                print("OPENVERSE DOWNLOAD HTTP 403: disabling Openverse for this run; retrying " + name + " through other public archives.", flush=True)
+            else:
+                missing.append(name)
+                print("DOWNLOAD ERROR:", name, repr(error), flush=True)
             save_manifest()
 
     except ItemTimeout as error:

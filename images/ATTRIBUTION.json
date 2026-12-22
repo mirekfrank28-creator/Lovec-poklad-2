@@ -1057,5 +1057,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/coins-2.jpg",
+    "item": "Česká 2 Kč",
+    "collection": "Mince",
+    "commons_title": "Czech Koruna #2",
+    "source_page": "https://www.flickr.com/photos/27446776@N00/528551516",
+    "provider": "Openverse",
+    "artist": "poplinre",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "attribution_required": "true"
   }
 ]

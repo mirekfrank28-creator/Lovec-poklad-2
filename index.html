@@ -366,10 +366,13 @@ function getCurrentCellKey(lat,lon){
 }
 function updateActiveCell(){
  gridLayers.forEach(({key,poly})=>{
-  const left=remainingMs(key),opened=left>0;
+  const left=remainingMs(key),opened=left>0,active=key===currentCellKey;
+  // Cooldown red has priority; otherwise softly tint only the GPS-selected hex green.
   poly.setStyle(opened
    ? {color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20}
-   : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:0});
+   : active
+    ? {color:'#78b98a',weight:1.6,fillColor:'#78b98a',fillOpacity:.13}
+    : {color:'#8292a5',weight:1,fillColor:'#8292a5',fillOpacity:0});
   if(opened){
    const label='<div class="hex-countdown"><strong>'+formatRemaining(left)+'</strong><small>do znovuotevření</small></div>';
    if(!poly._cooldownLabel){

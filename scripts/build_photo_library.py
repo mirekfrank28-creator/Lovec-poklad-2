@@ -31,299 +31,303 @@ for path in out.glob("*.jpg"):
         photo_counts[match.group(1)] = photo_counts.get(match.group(1), 0) + 1
 collection_sizes = {}
 for cid, item_index, name, cname in collections:
-    current_item_deadline = time.monotonic() + ITEM_TIMEOUT_SECONDS
-    try:
-        collection_sizes[cid] = collection_sizes.get(cid, 0) + 1
-    missing_by_collection = {
-        cid: max(0, total - photo_counts.get(cid, 0))
-        for cid, total in collection_sizes.items()
-    }
-    drop_rate_by_collection = {
-        cid: (missing_by_collection[cid] / total) if total else 0
-        for cid, total in collection_sizes.items()
-    }
-    ordered_collection_ids = sorted(
-        collection_sizes,
-        key=lambda cid: (-drop_rate_by_collection[cid], cid)
+    collection_sizes[cid] = collection_sizes.get(cid, 0) + 1
+missing_by_collection = {
+    cid: max(0, total - photo_counts.get(cid, 0))
+    for cid, total in collection_sizes.items()
+}
+drop_rate_by_collection = {
+    cid: (missing_by_collection[cid] / total) if total else 0
+    for cid, total in collection_sizes.items()
+}
+ordered_collection_ids = sorted(
+    collection_sizes,
+    key=lambda cid: (-drop_rate_by_collection[cid], cid)
+)
+collections_by_id = {
+    cid: sorted(
+        [item for item in collections if item[0] == cid],
+        key=lambda item: item[1]
     )
-    collections_by_id = {
-        cid: sorted(
-            [item for item in collections if item[0] == cid],
-            key=lambda item: item[1]
-        )
-        for cid in ordered_collection_ids
-    }
-    collections = [
-        item
-        for cid in ordered_collection_ids
-        for item in collections_by_id[cid]
-    ]
-    print("CATEGORY DOWNLOAD ORDER (% missing, highest first):")
-    for position, cid in enumerate(ordered_collection_ids, 1):
-        print(
-            f"{position}. {cid}: {drop_rate_by_collection[cid]:.1%} missing "
-            f"({missing_by_collection[cid]}/{collection_sizes[cid]} items)"
-        )
+    for cid in ordered_collection_ids
+}
+collections = [
+    item
+    for cid in ordered_collection_ids
+    for item in collections_by_id[cid]
+]
+print("CATEGORY DOWNLOAD ORDER (% missing, highest first):")
+for position, cid in enumerate(ordered_collection_ids, 1):
+    print(
+        f"{position}. {cid}: {drop_rate_by_collection[cid]:.1%} missing "
+        f"({missing_by_collection[cid]}/{collection_sizes[cid]} items)"
+    )
 
-    def clean(value):
-        value = re.sub(r"<[^>]+>", "", value or "")
-        return re.sub(r"\s+", " ", value).strip()
+def clean(value):
+    value = re.sub(r"<[^>]+>", "", value or "")
+    return re.sub(r"\s+", " ", value).strip()
 
-    class RateLimitExhausted(RuntimeError):
-        """Stop the batch cleanly so the next run can resume from saved files."""
+class RateLimitExhausted(RuntimeError):
+    """Stop the batch cleanly so the next run can resume from saved files."""
 
-    class ItemTimeout(RuntimeError):
-        """Skip one catalog item after its five-minute search budget expires."""
+class ItemTimeout(RuntimeError):
+    """Skip one item when its five-minute search budget expires."""
 
-    ITEM_TIMEOUT_SECONDS = 300
-    current_item_deadline = None
+ITEM_TIMEOUT_SECONDS = 300
+current_item_deadline = None
 
-    def check_item_deadline():
-        if current_item_deadline is not None and time.monotonic() >= current_item_deadline:
-            raise ItemTimeout("five-minute item search limit reached")
+def check_item_deadline():
+    if current_item_deadline is not None and time.monotonic() >= current_item_deadline:
+        raise ItemTimeout("five-minute item search limit reached")
 
-    last_request_by_host = {}
-    openverse_disabled = False
+last_request_by_host = {}
+openverse_disabled = False
 
-    def commons_open(request, timeout):
-        check_item_deadline()
-        host = urllib.parse.urlparse(request.full_url).netloc.casefold()
-        if host.endswith("wikimedia.org"):
-            min_gap = 12.0       # 5 requests/minute, well below the compliant 200/min ceiling
-        elif host == "www.loc.gov":
-            min_gap = 5.0        # 12 requests/minute, below LoC's 20/minute limit
-        elif host == "api.openverse.org":
-            min_gap = 10.0       # conservative anonymous use; inspect rate-limit headers
-        else:
-            min_gap = 3.0        # The Met permits up to 80 requests/second
-        last_request = last_request_by_host.get(host, 0.0)
-        delay = min_gap - (time.monotonic() - last_request)
-        if delay > 0:
-            remaining = current_item_deadline - time.monotonic() if current_item_deadline is not None else delay
-            if current_item_deadline is not None and delay >= remaining:
+def commons_open(request, timeout):
+    check_item_deadline()
+    host = urllib.parse.urlparse(request.full_url).netloc.casefold()
+    if host.endswith("wikimedia.org"):
+        min_gap = 12.0       # 5 requests/minute, well below the compliant 200/min ceiling
+    elif host == "www.loc.gov":
+        min_gap = 5.0        # 12 requests/minute, below LoC's 20/minute limit
+    elif host == "api.openverse.org":
+        min_gap = 10.0       # conservative anonymous use; inspect rate-limit headers
+    else:
+        min_gap = 3.0        # The Met permits up to 80 requests/second
+    last_request = last_request_by_host.get(host, 0.0)
+    delay = min_gap - (time.monotonic() - last_request)
+    if delay > 0:
+        if current_item_deadline is not None:
+            remaining = current_item_deadline - time.monotonic()
+            if delay >= remaining:
                 time.sleep(max(0, remaining))
                 check_item_deadline()
-            time.sleep(delay)
-        for attempt in range(4):
+        time.sleep(delay)
+    for attempt in range(4):
+        check_item_deadline()
+        try:
+            remaining = current_item_deadline - time.monotonic() if current_item_deadline is not None else timeout
+            response = urllib.request.urlopen(request, timeout=max(1, min(timeout, remaining)))
+            last_request_by_host[host] = time.monotonic()
             check_item_deadline()
-            try:
-                remaining = current_item_deadline - time.monotonic() if current_item_deadline is not None else timeout
-                response = urllib.request.urlopen(request, timeout=max(1, min(timeout, remaining)))
-                last_request_by_host[host] = time.monotonic()
-                return response
-            except urllib.error.HTTPError as error:
-                if error.code not in (429, 500, 502, 503, 504):
-                    raise
-                if attempt == 3:
-                    raise RateLimitExhausted(
-                        f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
-                    ) from error
-                retry_after = error.headers.get("Retry-After")
-                wait = None
-                if retry_after:
+            return response
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504):
+                raise
+            if attempt == 3:
+                raise RateLimitExhausted(
+                    f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
+                ) from error
+            retry_after = error.headers.get("Retry-After")
+            wait = None
+            if retry_after:
+                try:
+                    wait = max(0.0, float(retry_after))
+                except ValueError:
                     try:
-                        wait = max(0.0, float(retry_after))
-                    except ValueError:
-                        try:
-                            retry_date = email.utils.parsedate_to_datetime(retry_after)
-                            if retry_date.tzinfo is None:
-                                retry_date = retry_date.replace(tzinfo=datetime.timezone.utc)
-                            wait = max(0.0, (retry_date - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
-                        except (TypeError, ValueError, OverflowError):
-                            wait = None
-                if wait is None:
-                    wait = min(300, 30 * (2 ** attempt))
-                wait = max(wait, 5)  # never retry earlier than Retry-After requests
-                print(f"API HTTP {error.code}; retry {attempt + 1}/4 after {int(wait)} seconds.", flush=True)
-                remaining = current_item_deadline - time.monotonic() if current_item_deadline is not None else wait
-                if current_item_deadline is not None and wait >= remaining:
+                        retry_date = email.utils.parsedate_to_datetime(retry_after)
+                        if retry_date.tzinfo is None:
+                            retry_date = retry_date.replace(tzinfo=datetime.timezone.utc)
+                        wait = max(0.0, (retry_date - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+                    except (TypeError, ValueError, OverflowError):
+                        wait = None
+            if wait is None:
+                wait = min(300, 30 * (2 ** attempt))
+            wait = max(wait, 5)  # never retry earlier than Retry-After requests
+            print(f"API HTTP {error.code}; retry {attempt + 1}/4 after {int(wait)} seconds.", flush=True)
+            if current_item_deadline is not None:
+                remaining = current_item_deadline - time.monotonic()
+                if wait >= remaining:
                     time.sleep(max(0, remaining))
                     check_item_deadline()
-                time.sleep(wait)
-        raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
+            time.sleep(wait)
+            check_item_deadline()
+    raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
 
-    def api(query):
-        params = {
-            "action": "query", "generator": "search", "gsrsearch": query,
-            "gsrnamespace": 6, "gsrlimit": 30, "prop": "imageinfo",
-            "iiprop": "url|mime|extmetadata", "iiurlwidth": 900, "format": "json",
-            "maxlag": 5
-        }
-        url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
-        with commons_open(req, timeout=35) as response:
-            return json.load(response)
+def api(query):
+    params = {
+        "action": "query", "generator": "search", "gsrsearch": query,
+        "gsrnamespace": 6, "gsrlimit": 30, "prop": "imageinfo",
+        "iiprop": "url|mime|extmetadata", "iiurlwidth": 900, "format": "json",
+        "maxlag": 5
+    }
+    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
+    with commons_open(req, timeout=35) as response:
+        return json.load(response)
 
-    def openverse_api(query):
-        params = {
-            "q": query, "page": 1, "page_size": 20,
-            "license": "by,by-sa,cc0,pdm", "mature": "false"
-        }
-        url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
-        with commons_open(req, timeout=35) as response:
-            return json.load(response)
+def openverse_api(query):
+    params = {
+        "q": query, "page": 1, "page_size": 20,
+        "license": "by,by-sa,cc0,pdm", "mature": "false"
+    }
+    url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
+    with commons_open(req, timeout=35) as response:
+        return json.load(response)
 
-    def loc_search(query):
-        params = {"q": query, "fo": "json", "c": 20}
-        url = "https://www.loc.gov/photos/?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
-        with commons_open(req, timeout=35) as response:
-            return json.load(response).get("results", [])
+def loc_search(query):
+    params = {"q": query, "fo": "json", "c": 20}
+    url = "https://www.loc.gov/photos/?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
+    with commons_open(req, timeout=35) as response:
+        return json.load(response).get("results", [])
 
-    def met_search(query):
-        params = {"q": query, "hasImages": "true", "isPublicDomain": "true", "offset": 0, "limit": 20}
-        url = "https://collectionapi.metmuseum.org/public/collection/v1.1/search?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
-        with commons_open(req, timeout=35) as response:
-            ids = json.load(response).get("objectIDs") or []
-        results = []
-        for object_id in ids[:8]:
-            detail_url = f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{object_id}"
-            detail_req = urllib.request.Request(detail_url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
-            with commons_open(detail_req, timeout=35) as response:
-                obj = json.load(response)
-            if obj.get("isPublicDomain") and obj.get("primaryImage"):
-                results.append(obj)
-        return results
+def met_search(query):
+    params = {"q": query, "hasImages": "true", "isPublicDomain": "true", "offset": 0, "limit": 20}
+    url = "https://collectionapi.metmuseum.org/public/collection/v1.1/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
+    with commons_open(req, timeout=35) as response:
+        ids = json.load(response).get("objectIDs") or []
+    results = []
+    for object_id in ids[:8]:
+        detail_url = f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{object_id}"
+        detail_req = urllib.request.Request(detail_url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
+        with commons_open(detail_req, timeout=35) as response:
+            obj = json.load(response)
+        if obj.get("isPublicDomain") and obj.get("primaryImage"):
+            results.append(obj)
+    return results
 
-    def save_manifest():
-        manifest_path.write_text(
-            json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
-            encoding="utf-8"
-        )
+def save_manifest():
+    manifest_path.write_text(
+        json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
 
-    def publish_checkpoint():
-        """Publish each successful photo and its attribution immediately."""
-        subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
-        subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
-        subprocess.run(["git", "add", "images/"], cwd=ROOT, check=True)
-        changed = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
-        if changed.returncode == 0:
-            return
-        subprocess.run(["git", "commit", "-m", "Checkpoint catalog photo"], cwd=ROOT, check=True)
-        for attempt in range(5):
-            subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=True)
-            rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=ROOT)
-            if rebase.returncode != 0:
-                subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
-                if attempt == 4:
-                    raise RuntimeError("Could not rebase photo checkpoint after 5 attempts")
-                time.sleep(2 * (attempt + 1))
-                continue
-            pushed = subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=ROOT)
-            if pushed.returncode == 0:
-                print("GITHUB CHECKPOINT: photo and attribution published.", flush=True)
-                return
+def publish_checkpoint():
+    """Publish each successful photo and its attribution immediately."""
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
+    subprocess.run(["git", "add", "images/"], cwd=ROOT, check=True)
+    changed = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
+    if changed.returncode == 0:
+        return
+    subprocess.run(["git", "commit", "-m", "Checkpoint catalog photo"], cwd=ROOT, check=True)
+    for attempt in range(5):
+        subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=True)
+        rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=ROOT)
+        if rebase.returncode != 0:
             subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
             if attempt == 4:
-                raise RuntimeError("Could not publish photo checkpoint after 5 attempts")
+                raise RuntimeError("Could not rebase photo checkpoint after 5 attempts")
             time.sleep(2 * (attempt + 1))
+            continue
+        pushed = subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=ROOT)
+        if pushed.returncode == 0:
+            print("GITHUB CHECKPOINT: photo and attribution published.", flush=True)
+            return
+        subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
+        if attempt == 4:
+            raise RuntimeError("Could not publish photo checkpoint after 5 attempts")
+        time.sleep(2 * (attempt + 1))
 
-    def tokens(value):
-        return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
+def tokens(value):
+    return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
 
-    SEARCH_ALIASES = {
-        "coins-1": ["Czech 1 koruna coin", "Czech one-koruna coin"],
-        "coins-2": ["Czech 2 koruna coin", "Czech two-koruna coin"],
-        "coins-3": ["Czech 5 koruna coin", "Czech five-koruna coin", "Czech Republic 5 koruna coin"],
-        "coins-4": ["Czechoslovak 1 koruna coin", "Czechoslovakia 1 koruna coin"],
-        "coins-5": ["Austro-Hungarian krone coin"],
-        "coins-6": ["American Morgan silver dollar coin"],
-        "coins-7": ["British gold sovereign coin"],
-        "coins-8": ["ancient Roman denarius coin"],
-        "coins-9": ["Maria Theresa thaler coin"],
-        "coins-10": ["South African Krugerrand gold coin"],
-        "stamps-1": ["Czechoslovakia Hradcany 1918 postage stamp"],
-        "stamps-4": ["Czech postage stamp with president"],
-        "stamps-5": ["Austria-Hungary imperial postage stamp"],
-        "stamps-6": ["United Nations postage stamp"],
-        "stamps-7": ["steam locomotive postage stamp"],
-        "stamps-8": ["Olympic Games postage stamp"],
-        "stamps-9": ["butterfly postage stamp"],
-        "stamps-10": ["Czech landmark postage stamp"],
-        "mammals-1": ["European hedgehog"],
-        "mammals-2": ["red fox"],
-        "mammals-3": ["Eurasian otter"],
-        "mammals-4": ["Eurasian lynx"],
-        "mammals-5": ["gray wolf"],
-        "mammals-6": ["brown bear"],
-        "birds-1": ["great tit bird"],
-        "birds-2": ["common blackbird"],
-        "birds-3": ["white stork"],
-        "dogs-1": ["Bohemian Wirehaired Pointing Griffon Czech Fousek"],
-        "dogs-2": ["Cesky Terrier Czech Terrier"],
-        "cats-1": ["British Shorthair cat"],
-        "cats-2": ["Maine Coon cat"],
-        "cats-4": ["Siamese cat"],
-        "trains-1": ["Czech steam locomotive class 434.2"],
-        "trains-2": ["Czech locomotive class 475.1 Slechtična"],
-        "trains-3": ["Czech locomotive class 498.0 Albatros"],
-        "trains-6": ["Czech Railways class 680 Pendolino"],
-        "trains-7": ["Czech electric locomotive class 363"],
-        "ships-8": ["Czech sailing ship La Grace"],
-        "instruments-1": ["Stradivarius violin"],
-        "instruments-4": ["Steinway concert grand piano"],
-        "instruments-5": ["Czech violin"],
-        "instruments-6": ["Yamaha saxophone"],
-        "technology-8": ["Rubik's Cube"],
-        "technology-10": ["first Apple iPhone"],
-        "technology-12": ["LEGO astronaut minifigure"],
-        "actors-11": ["Jiří Menzel portrait"],
-    };
-    def best_score(title, name, aliases=None):
-        aliases = aliases or []
-        return max([rank_candidate(title, name)] + [rank_candidate(title, alias) for alias in aliases])
+SEARCH_ALIASES = {
+    "coins-1": ["Czech 1 koruna coin", "Czech one-koruna coin"],
+    "coins-2": ["Czech 2 koruna coin", "Czech two-koruna coin"],
+    "coins-3": ["Czech 5 koruna coin", "Czech five-koruna coin", "Czech Republic 5 koruna coin"],
+    "coins-4": ["Czechoslovak 1 koruna coin", "Czechoslovakia 1 koruna coin"],
+    "coins-5": ["Austro-Hungarian krone coin"],
+    "coins-6": ["American Morgan silver dollar coin"],
+    "coins-7": ["British gold sovereign coin"],
+    "coins-8": ["ancient Roman denarius coin"],
+    "coins-9": ["Maria Theresa thaler coin"],
+    "coins-10": ["South African Krugerrand gold coin"],
+    "stamps-1": ["Czechoslovakia Hradcany 1918 postage stamp"],
+    "stamps-4": ["Czech postage stamp with president"],
+    "stamps-5": ["Austria-Hungary imperial postage stamp"],
+    "stamps-6": ["United Nations postage stamp"],
+    "stamps-7": ["steam locomotive postage stamp"],
+    "stamps-8": ["Olympic Games postage stamp"],
+    "stamps-9": ["butterfly postage stamp"],
+    "stamps-10": ["Czech landmark postage stamp"],
+    "mammals-1": ["European hedgehog"],
+    "mammals-2": ["red fox"],
+    "mammals-3": ["Eurasian otter"],
+    "mammals-4": ["Eurasian lynx"],
+    "mammals-5": ["gray wolf"],
+    "mammals-6": ["brown bear"],
+    "birds-1": ["great tit bird"],
+    "birds-2": ["common blackbird"],
+    "birds-3": ["white stork"],
+    "dogs-1": ["Bohemian Wirehaired Pointing Griffon Czech Fousek"],
+    "dogs-2": ["Cesky Terrier Czech Terrier"],
+    "cats-1": ["British Shorthair cat"],
+    "cats-2": ["Maine Coon cat"],
+    "cats-4": ["Siamese cat"],
+    "trains-1": ["Czech steam locomotive class 434.2"],
+    "trains-2": ["Czech locomotive class 475.1 Slechtična"],
+    "trains-3": ["Czech locomotive class 498.0 Albatros"],
+    "trains-6": ["Czech Railways class 680 Pendolino"],
+    "trains-7": ["Czech electric locomotive class 363"],
+    "ships-8": ["Czech sailing ship La Grace"],
+    "instruments-1": ["Stradivarius violin"],
+    "instruments-4": ["Steinway concert grand piano"],
+    "instruments-5": ["Czech violin"],
+    "instruments-6": ["Yamaha saxophone"],
+    "technology-8": ["Rubik's Cube"],
+    "technology-10": ["first Apple iPhone"],
+    "technology-12": ["LEGO astronaut minifigure"],
+    "actors-11": ["Jiří Menzel portrait"],
+};
+def best_score(title, name, aliases=None):
+    aliases = aliases or []
+    return max([rank_candidate(title, name)] + [rank_candidate(title, alias) for alias in aliases])
 
-    def rank_candidate(title, name):
-        # Deliberately permissive: accept a single meaningful word match so that
-        # alternate model names and loosely titled archive photos can be reviewed
-        # manually later. Exact/full matches still rank highest.
-        title_tokens = set(tokens((title or "").replace("_", " ")))
-        wanted = tokens(name)
-        if not wanted:
-            return -1
-        matched = sum(word in title_tokens for word in wanted)
-        if matched == 0:
-            return -1
-        # Numbers and short model/currency tokens are identity-critical. Never
-        # accept a candidate that drops them (e.g. 2 Kč matching 1,000,000,000 Kč).
-        critical = [word for word in wanted if word.isdigit() or word in {"kč", "km", "gb", "mb"}]
-        if any(word not in title_tokens for word in critical):
-            return -1
-        coverage = matched / len(wanted)
-        if len(wanted) > 1 and coverage < 0.67:
-            return -1
-        normalized_title = " " + " ".join(tokens((title or "").replace("_", " "))) + " "
-        phrase = " " + " ".join(wanted) + " "
-        return int(coverage * 100) + (35 if phrase in normalized_title else 0) + matched
+def rank_candidate(title, name):
+    # Deliberately permissive: accept a single meaningful word match so that
+    # alternate model names and loosely titled archive photos can be reviewed
+    # manually later. Exact/full matches still rank highest.
+    title_tokens = set(tokens((title or "").replace("_", " ")))
+    wanted = tokens(name)
+    if not wanted:
+        return -1
+    matched = sum(word in title_tokens for word in wanted)
+    if matched == 0:
+        return -1
+    # Numbers and short model/currency tokens are identity-critical. Never
+    # accept a candidate that drops them (e.g. 2 Kč matching 1,000,000,000 Kč).
+    critical = [word for word in wanted if word.isdigit() or word in {"kč", "km", "gb", "mb"}]
+    if any(word not in title_tokens for word in critical):
+        return -1
+    coverage = matched / len(wanted)
+    if len(wanted) > 1 and coverage < 0.67:
+        return -1
+    normalized_title = " " + " ".join(tokens((title or "").replace("_", " "))) + " "
+    phrase = " " + " ".join(wanted) + " "
+    return int(coverage * 100) + (35 if phrase in normalized_title else 0) + matched
 
-    def text_wrap(draw, text, font, max_width):
-        words = text.split()
-        if not words:
-            return [""]
-        lines = []
-        current = words[0]
-        for word in words[1:]:
-            trial = f"{current} {word}"
-            if draw.textbbox((0, 0), trial, font=font)[2] <= max_width:
-                current = trial
-            else:
-                lines.append(current)
-                current = word
-        lines.append(current)
-        return lines
+def text_wrap(draw, text, font, max_width):
+    words = text.split()
+    if not words:
+        return [""]
+    lines = []
+    current = words[0]
+    for word in words[1:]:
+        trial = f"{current} {word}"
+        if draw.textbbox((0, 0), trial, font=font)[2] <= max_width:
+            current = trial
+        else:
+            lines.append(current)
+            current = word
+    lines.append(current)
+    return lines
 
-    existing = {}
-    if manifest_path.exists():
-        try:
-            existing = {entry.get("file"): entry for entry in json.loads(manifest_path.read_text(encoding="utf-8"))}
-        except Exception:
-            existing = {}
+existing = {}
+if manifest_path.exists():
+    try:
+        existing = {entry.get("file"): entry for entry in json.loads(manifest_path.read_text(encoding="utf-8"))}
+    except Exception:
+        existing = {}
 
-    saved = 0
-    missing = []
-    for cid, item_index, name, cname in collections:
+saved = 0
+missing = []
+for cid, item_index, name, cname in collections:
+    current_item_deadline = time.monotonic() + ITEM_TIMEOUT_SECONDS
+    try:
         filename = f"{cid}-{item_index}.jpg"
         relative = f"items/{filename}"
         target = out / filename
@@ -403,8 +407,6 @@ for cid, item_index, name, cname in collections:
             except RateLimitExhausted:
                 print("OPENVERSE RATE LIMIT: skipping Openverse for this item.", flush=True)
                 break
-            except ItemTimeout:
-                raise
             except Exception as error:
                 print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
 
@@ -440,8 +442,6 @@ for cid, item_index, name, cname in collections:
                         chosen_provider = "Library of Congress"
                         print("LOC MATCH:", query, "->", chosen[1].get("title"), flush=True)
                         break
-                except ItemTimeout:
-                    raise
                 except Exception as error:
                     print("LOC SEARCH ERROR:", query, repr(error), flush=True)
 
@@ -469,8 +469,6 @@ for cid, item_index, name, cname in collections:
                         chosen_provider = "The Metropolitan Museum of Art"
                         print("MET MATCH:", query, "->", chosen[1].get("title"), flush=True)
                         break
-                except ItemTimeout:
-                    raise
                 except Exception as error:
                     print("MET SEARCH ERROR:", query, repr(error), flush=True)
 
@@ -513,8 +511,6 @@ for cid, item_index, name, cname in collections:
                     if error.code == 429:
                         raise RateLimitExhausted("Wikimedia rate limited this batch; stopping cleanly for a later resume.") from error
                     print("COMMONS SEARCH ERROR:", name, repr(error), flush=True)
-                except ItemTimeout:
-                    raise
                 except Exception as error:
                     print("COMMONS SEARCH ERROR:", name, repr(error), flush=True)
         if not chosen:
@@ -557,8 +553,6 @@ for cid, item_index, name, cname in collections:
             print("SAVED AND PUBLISHED:", name, target.stat().st_size, "bytes; GitHub checkpoint complete", flush=True)
         except RateLimitExhausted:
             target.unlink(missing_ok=True)
-            raise
-        except ItemTimeout:
             raise
         except Exception as error:
             target.unlink(missing_ok=True)

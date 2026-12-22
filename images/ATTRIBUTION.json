@@ -396,5 +396,49 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/birds-4.jpg",
+    "item": "Ledňáček říční",
+    "collection": "Ptáci",
+    "commons_title": "File:Ledňáček říční (Alcedo atthis), říčka Rokytka v Praze 05.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ALed%C5%88%C3%A1%C4%8Dek_%C5%99%C3%AD%C4%8Dn%C3%AD_%28Alcedo_atthis%29%2C_%C5%99%C3%AD%C4%8Dka_Rokytka_v_Praze_05.jpg",
+    "artist": "Skot",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/cameras-5.jpg",
+    "item": "Polaroid SX-70",
+    "collection": "Fotoaparáty",
+    "commons_title": "File:Black Polaroid SX-70 (51877666337).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ABlack_Polaroid_SX-70_%2851877666337%29.jpg",
+    "artist": "Joost J. Bakker IJmuiden",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/cameras-8.jpg",
+    "item": "Sony Mavica",
+    "collection": "Fotoaparáty",
+    "commons_title": "File:Sony Mavica 1981 prototype CP+ 2011.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ASony_Mavica_1981_prototype_CP%2B_2011.jpg",
+    "artist": "Morio",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/presidents-12.jpg",
+    "item": "Mahatma Gandhi",
+    "collection": "Prezidenti",
+    "commons_title": "File:Mahatma-Gandhi, studio, 1931.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AMahatma-Gandhi%2C_studio%2C_1931.jpg",
+    "artist": "Elliott &amp; Fry",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
   }
 ]

@@ -1621,5 +1621,17 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/motorcycles-6.jpg",
+    "item": "BMW R 80 GS",
+    "collection": "Motocykly",
+    "commons_title": "File:BMW R 80 GS-crop.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ABMW_R_80_GS-crop.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "BMW_R_80_GS.jpg: Felix Schmittecker The original uploader was Dopsi at German Wikipedia. derivative work: Biker Biker (talk)",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
   }
 ]

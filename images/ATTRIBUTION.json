@@ -1261,5 +1261,17 @@
     "license": "Public domain",
     "license_url": "",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/classic-cars-8.jpg",
+    "item": "Ford Mustang 1967",
+    "collection": "Klasická auta",
+    "commons_title": "File:1966 1967 Ford Mustang in South Africa 01.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1966_1967_Ford_Mustang_in_South_Africa_01.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Sherwin",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

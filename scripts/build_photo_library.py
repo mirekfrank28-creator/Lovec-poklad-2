@@ -71,8 +71,15 @@ for cid, item_index, name, cname in collections:
         continue
 
     chosen = None
-    queries = [f'"{name}"', f'"{name}" {cname}']
-    for query in queries:
+    # Search aliases are used only where the Czech catalog label is descriptive
+    # rather than a phrase normally present in Commons file titles.
+    aliases = {
+        "stamps-8": [("Olympic postage stamp", "olympic postage stamp"),
+                     ("Olympic Games stamp", "olympic games stamp")],
+    }
+    search_terms = [(f'"{name}"', name), (f'"{name}" {cname}', name)]
+    search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
+    for query, match_name in search_terms:
         try:
             pages = api(query).get("query", {}).get("pages", {})
             candidates = []
@@ -82,7 +89,7 @@ for cid, item_index, name, cname in collections:
                 url = info.get("thumburl") or info.get("url")
                 if mime not in ("image/jpeg", "image/png", "image/webp") or not url:
                     continue
-                score = rank_candidate(page.get("title", ""), name)
+                score = rank_candidate(page.get("title", ""), match_name)
                 if score >= 0:
                     candidates.append((score, page, info, url))
             if candidates:

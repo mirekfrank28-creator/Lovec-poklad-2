@@ -1,0 +1,18 @@
+const {test,expect}=require('@playwright/test');
+test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
+ const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+ await context.grantPermissions(['geolocation']);await context.setGeolocation({latitude:49.7475,longitude:13.3776});
+ await page.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/,route=>route.abort());
+ await page.goto('/');
+ await expect(page.locator('#map.leaflet-container')).toBeVisible({timeout:15000});
+ await expect(page.locator('#xp')).toHaveText(/\d+/);
+ await page.getByRole('button',{name:/Kolekce/}).click();
+ await expect(page.locator('#infoModal')).not.toHaveClass(/hidden/);
+ await expect(page.locator('#infoContent')).toContainText('Tvůj sběratelský přehled');
+ await expect(page.locator('.collection-card').first()).toBeVisible();
+ expect(pageErrors).toEqual([]);
+});
+test('mobilní rozvržení nemá vodorovné přetékání',async({page})=>{
+ await page.goto('/');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth)).toBe(false);
+});

@@ -154,5 +154,38 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-4.jpg",
+    "item": "911 GT3 RS",
+    "collection": "Porsche",
+    "commons_title": "File:Porsche 911 GT3, EMS 2024, Essen (P1031698).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3APorsche_911_GT3%2C_EMS_2024%2C_Essen_%28P1031698%29.jpg",
+    "artist": "Matti Blume",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-5.jpg",
+    "item": "918 Spyder",
+    "collection": "Porsche",
+    "commons_title": "File:2015 Porsche 918 Spyder (14567).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2015_Porsche_918_Spyder_%2814567%29.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/supercars-2.jpg",
+    "item": "Bugatti Veyron",
+    "collection": "Supersportovní auta",
+    "commons_title": "File:2009 Bugatti Veyron 16.4.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2009_Bugatti_Veyron_16.4.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

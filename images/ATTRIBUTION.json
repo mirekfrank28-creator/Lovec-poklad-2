@@ -1177,5 +1177,17 @@
     "license": "CC BY",
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-6.jpg",
+    "item": "Medvěd hnědý",
+    "collection": "Volně žijící savci",
+    "commons_title": "Zoopark Chomutov medvěd hnědý Vít Lukáš",
+    "source_page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/203718474",
+    "provider": "Openverse",
+    "artist": "Matěj Maršík",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution_required": "true"
   }
 ]

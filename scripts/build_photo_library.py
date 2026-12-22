@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a conservative, locally hosted and licensed photo library."""
-import json, re, time, urllib.parse, urllib.request
+import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps
@@ -68,16 +68,66 @@ def clean(value):
     value = re.sub(r"<[^>]+>", "", value or "")
     return re.sub(r"\s+", " ", value).strip()
 
+class RateLimitExhausted(RuntimeError):
+    """Stop the batch cleanly so the next run can resume from saved files."""
+
+last_commons_request = 0.0
+
+def commons_open(request, timeout):
+    global last_commons_request
+    delay = 2.0 - (time.monotonic() - last_commons_request)
+    if delay > 0:
+        time.sleep(delay)
+    for attempt in range(6):
+        try:
+            response = urllib.request.urlopen(request, timeout=timeout)
+            last_commons_request = time.monotonic()
+            return response
+        except urllib.error.HTTPError as error:
+            last_commons_request = time.monotonic()
+            if error.code not in (429, 500, 502, 503, 504):
+                raise
+            if attempt == 5:
+                raise RateLimitExhausted(
+                    f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
+                ) from error
+            retry_after = error.headers.get("Retry-After")
+            wait = None
+            if retry_after:
+                try:
+                    wait = max(0.0, float(retry_after))
+                except ValueError:
+                    try:
+                        retry_date = email.utils.parsedate_to_datetime(retry_after)
+                        if retry_date.tzinfo is None:
+                            retry_date = retry_date.replace(tzinfo=datetime.timezone.utc)
+                        wait = max(0.0, (retry_date - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+                    except (TypeError, ValueError, OverflowError):
+                        wait = None
+            if wait is None:
+                wait = min(900, 60 * (2 ** attempt))
+            wait = min(max(wait, 5), 900)
+            print(f"WIKIMEDIA HTTP {error.code}; retry {attempt + 1}/5 after {int(wait)} seconds.", flush=True)
+            time.sleep(wait)
+    raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
+
 def api(query):
     params = {
         "action": "query", "generator": "search", "gsrsearch": query,
         "gsrnamespace": 6, "gsrlimit": 30, "prop": "imageinfo",
-        "iiprop": "url|mime|extmetadata", "iiurlwidth": 900, "format": "json"
+        "iiprop": "url|mime|extmetadata", "iiurlwidth": 900, "format": "json",
+        "maxlag": 5
     }
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.1 (photo catalog; GitHub project)"})
-    with urllib.request.urlopen(req, timeout=35) as response:
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.2 (photo catalog; GitHub project)"})
+    with commons_open(req, timeout=35) as response:
         return json.load(response)
+
+def save_manifest():
+    manifest_path.write_text(
+        json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
 
 def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2]
@@ -159,9 +209,10 @@ for cid, item_index, name, cname in collections:
                 candidates.sort(key=lambda row: row[0], reverse=True)
                 chosen = candidates[0]
                 break
+        except RateLimitExhausted:
+            raise
         except Exception as error:
             print("SEARCH ERROR:", name, repr(error))
-        time.sleep(0.25)
 
     if not chosen:
         missing.append(name)
@@ -170,8 +221,8 @@ for cid, item_index, name, cname in collections:
 
     score, page, info, url = chosen
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.1"})
-        with urllib.request.urlopen(request, timeout=45) as response:
+        request = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.2 (photo catalog; GitHub project)"})
+        with commons_open(request, timeout=45) as response:
             raw = response.read()
         image = Image.open(BytesIO(raw))
         image = ImageOps.exif_transpose(image).convert("RGB")
@@ -194,14 +245,18 @@ for cid, item_index, name, cname in collections:
             "attribution_required": clean(metadata.get("AttributionRequired", {}).get("value", ""))
         }
         saved += 1
-        print("SAVED:", name, target.stat().st_size, "bytes")
+        save_manifest()
+        print("SAVED:", name, target.stat().st_size, "bytes; checkpoint saved", flush=True)
+    except RateLimitExhausted:
+        target.unlink(missing_ok=True)
+        raise
     except Exception as error:
         target.unlink(missing_ok=True)
         missing.append(name)
         print("DOWNLOAD ERROR:", name, repr(error))
-    time.sleep(0.25)
+        save_manifest()
 
-manifest_path.write_text(json.dumps(list(existing.values()), ensure_ascii=False, indent=2), encoding="utf-8")
+save_manifest()
 print(f"Catalog items: {len(collections)}; new photos: {saved}; existing/manifest records: {len(existing)}; without verified photo: {len(missing)}")
 print("LOCAL PHOTO FILES:", len([p for p in out.glob("*.jpg") if p.is_file()]))
 if missing:

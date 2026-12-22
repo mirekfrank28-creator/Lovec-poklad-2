@@ -11,17 +11,6 @@
     "attribution_required": "true"
   },
   {
-    "file": "items/lamborghini-1.jpg",
-    "item": "Miura",
-    "collection": "Lamborghini",
-    "commons_title": "File:250429 Neighborhood near Miura Beach 01.jpg",
-    "source_page": "https://commons.wikimedia.org/wiki/File%3A250429_Neighborhood_near_Miura_Beach_01.jpg",
-    "artist": "Aspere",
-    "license": "CC0",
-    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "attribution_required": "false"
-  },
-  {
     "file": "items/lamborghini-2.jpg",
     "item": "Countach",
     "collection": "Lamborghini",
@@ -231,5 +220,137 @@
     "license": "Public domain",
     "license_url": "",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/actors-2.jpg",
+    "item": "Marilyn Monroe",
+    "collection": "Herci a herečky",
+    "commons_title": "File:June01 Marilyn Monroe.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AJune01_Marilyn_Monroe.jpg",
+    "artist": "New York Sunday News and the authors of en:Marilyn Monroe",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/actors-4.jpg",
+    "item": "Marlon Brando",
+    "collection": "Herci a herečky",
+    "commons_title": "File:Marlon-Brando-Sylvi-Kekkonen-1967.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AMarlon-Brando-Sylvi-Kekkonen-1967.jpg",
+    "artist": "AnonymousUnknown author / Lehtikuva",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/actors-6.jpg",
+    "item": "Meryl Streep",
+    "collection": "Herci a herečky",
+    "commons_title": "File:Meryl Streep.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AMeryl_Streep.jpg",
+    "artist": "Andreas Tai",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/actors-7.jpg",
+    "item": "Leonardo DiCaprio",
+    "collection": "Herci a herečky",
+    "commons_title": "File:Actor and Environmentalist Leonardo DiCaprio Walks With Secretary Kerry Before he Addresses the Third Our Ocean Conference in Washington (29627440831).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AActor_and_Environmentalist_Leonardo_DiCaprio_Walks_With_Secretary_Kerry_Before_he_Addresses_the_Third_Our_Ocean_Conference_in_Washington_%2829627440831%29.jpg",
+    "artist": "U.S. Department of State from United States",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/presidents-8.jpg",
+    "item": "Abraham Lincoln",
+    "collection": "Prezidenti",
+    "commons_title": "File:Abraham Lincoln's Funeral Car, Washington, D.C., 1908 - DPLA - b61fc623613b8bc848c9b26e413c6a04.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AAbraham_Lincoln%27s_Funeral_Car%2C_Washington%2C_D.C.%2C_1908_-_DPLA_-_b61fc623613b8bc848c9b26e413c6a04.jpg",
+    "artist": "Lamson Brothers Company (Toledo, Ohio)",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/presidents-9.jpg",
+    "item": "Charles de Gaulle",
+    "collection": "Prezidenti",
+    "commons_title": "File:Acte de naissance de Charles de Gaulle.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AActe_de_naissance_de_Charles_de_Gaulle.jpg",
+    "artist": "CommonsCDI",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/presidents-10.jpg",
+    "item": "Barack Obama",
+    "collection": "Prezidenti",
+    "commons_title": "File:Barack H. Obama (4x5).png",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ABarack_H._Obama_%284x5%29.png",
+    "artist": "Pete Souza",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/presidents-11.jpg",
+    "item": "Franklin D. Roosevelt",
+    "collection": "Prezidenti",
+    "commons_title": "File:Franklin D. Roosevelt, Chiang Kai-shek, and Winston Churchill at the Cairo Conference, 1943.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AFranklin_D._Roosevelt%2C_Chiang_Kai-shek%2C_and_Winston_Churchill_at_the_Cairo_Conference%2C_1943.jpg",
+    "artist": "Roosevelt, Franklin D. (Franklin Delano),",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/technology-1.jpg",
+    "item": "Nintendo Game Boy",
+    "collection": "Technologické legendy",
+    "commons_title": "File:Nintendo Game Boy DMG-01-0242.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ANintendo_Game_Boy_DMG-01-0242.jpg",
+    "artist": "Raimond Spekking",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/aircraft-2.jpg",
+    "item": "North American P-51 Mustang",
+    "collection": "Letadla",
+    "commons_title": "File:North American P-51 Mustang Marinell at Air Legend 2025 (20).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ANorth_American_P-51_Mustang_Marinell_at_Air_Legend_2025_%2820%29.jpg",
+    "artist": "Like tears in rain",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/watches-7.jpg",
+    "item": "Rolex Daytona",
+    "collection": "Luxusní hodinky",
+    "commons_title": "File:Detail of Rolex Daytona.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ADetail_of_Rolex_Daytona.jpg",
+    "artist": "Alesili",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/supercars-5.jpg",
+    "item": "Koenigsegg Agera",
+    "collection": "Supersportovní auta",
+    "commons_title": "File:2012 Koenigsegg Agera S (46665).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2012_Koenigsegg_Agera_S_%2846665%29.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

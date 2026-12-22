@@ -304,7 +304,6 @@ function drawGrid(){
   const key='250m:'+q+','+r,pts=[];
   for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;pts.push(localToLatLng(x+side*Math.cos(a),y+side*Math.sin(a),GRID_ANCHOR.lat,GRID_ANCHOR.lon))}
   const poly=L.polygon(pts,{color:'#8292a5',weight:1,fillOpacity:0,fillColor:'#8292a5',interactive:true});
-  poly.bindTooltip('Pole '+key+' · 250 m²',{direction:'center',sticky:true});
   poly.on('click',()=>{if(key!==currentCellKey)return;if(remainingMs(key)>0)return;openField(key,poly)});
   poly.addTo(map);gridLayers.push({key,poly});
  }
@@ -331,7 +330,6 @@ function updateActiveCell(){
    if(!poly.isTooltipOpen())poly.openTooltip();
   }else if(poly._cooldownLabel){
    poly.unbindTooltip();
-   poly.bindTooltip('Pole '+key+' · 250 m²',{direction:'center',sticky:true});
    poly._cooldownLabel=false;
   }
  });

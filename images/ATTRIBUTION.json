@@ -1165,5 +1165,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-5.jpg",
+    "item": "Vlk obecný",
+    "collection": "Volně žijící savci",
+    "commons_title": "Vlk obecný v Zoo Hluboká",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=169073208",
+    "provider": "Openverse",
+    "artist": "Zoo Hluboka",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution_required": "true"
   }
 ]

@@ -1081,5 +1081,17 @@
     "license": "CC BY",
     "license_url": "https://creativecommons.org/licenses/by/2.5/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/instruments-2.jpg",
+    "item": "Fender Stratocaster",
+    "collection": "Hudební nástroje",
+    "commons_title": "Fender Stratocaster Classic Player 50's",
+    "source_page": "https://www.flickr.com/photos/12853180@N02/5852788576",
+    "provider": "Openverse",
+    "artist": "XoranSorvor",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "attribution_required": "true"
   }
 ]

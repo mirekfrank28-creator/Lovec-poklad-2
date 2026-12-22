@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
- const pageErrors=[];const consoleErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
+ const pageErrors=[];const consoleErrors=[];page.on('pageerror',e=>pageErrors.push({message:e.message,stack:e.stack}));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
  await context.grantPermissions(['geolocation']);await context.setGeolocation({latitude:49.7475,longitude:13.3776});
  await page.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/,route=>route.abort());
  await page.goto('/');

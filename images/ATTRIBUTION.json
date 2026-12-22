@@ -1345,5 +1345,17 @@
     "license": "CC BY-SA 2.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/coins-8.jpg",
+    "item": "Římský denár",
+    "collection": "Mince",
+    "commons_title": "Roman Denarius, 14 A.D., from the Ancient Coins series (N180) issued by Wm. S. Kimball & Co.",
+    "source_page": "https://www.metmuseum.org/art/collection/search/715787",
+    "provider": "The Metropolitan Museum of Art",
+    "artist": "",
+    "license": "CC0 – The Met Open Access public domain",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution_required": "false"
   }
 ]

@@ -1369,5 +1369,17 @@
     "license": "CC0 – The Met Open Access public domain",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/coins-10.jpg",
+    "item": "Krugerrand",
+    "collection": "Mince",
+    "commons_title": "File:1975 1 oz krugerrand obverse.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1975_1_oz_krugerrand_obverse.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Slashme",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "attribution_required": "false"
   }
 ]

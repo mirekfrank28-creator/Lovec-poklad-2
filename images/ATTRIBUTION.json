@@ -1597,5 +1597,17 @@
     "license": "CC BY 4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/instruments-3.jpg",
+    "item": "Gibson Les Paul",
+    "collection": "Hudební nástroje",
+    "commons_title": "File:1959 and 1960 Gibson Les Paul Standard.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1959_and_1960_Gibson_Les_Paul_Standard.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "User:Lightburst",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

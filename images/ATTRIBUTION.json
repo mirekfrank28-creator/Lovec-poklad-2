@@ -1093,5 +1093,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/instruments-4.jpg",
+    "item": "Steinway koncertní klavír",
+    "collection": "Hudební nástroje",
+    "commons_title": "Steinway concert grand piano D-274",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=17648315",
+    "provider": "Openverse",
+    "artist": "Ma_Ti_EU from Berlin, Germany",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "attribution_required": "true"
   }
 ]

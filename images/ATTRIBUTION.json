@@ -1561,5 +1561,17 @@
     "license": "CC0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/birds-9.jpg",
+    "item": "Kondor andský",
+    "collection": "Ptáci",
+    "commons_title": "Andean Condor",
+    "source_page": "https://www.inaturalist.org/observations/420675595",
+    "provider": "iNaturalist",
+    "artist": "(c) Joseph Morlan, some rights reserved (CC BY-SA)",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution_required": "true"
   }
 ]

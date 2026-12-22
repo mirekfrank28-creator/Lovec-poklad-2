@@ -352,5 +352,49 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/football-12.jpg",
+    "item": "Zinedine Zidane",
+    "collection": "Fotbalové kartičky",
+    "commons_title": "File:Zinedine-Zidane.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AZinedine-Zidane.jpg",
+    "artist": "Raphaël Labbé",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/singers-14.jpg",
+    "item": "Kurt Cobain",
+    "collection": "Zpěváci a zpěvačky",
+    "commons_title": "File:Accept This street art - Kurt Cobain quote regarding homophobes.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AAccept_This_street_art_-_Kurt_Cobain_quote_regarding_homophobes.jpg",
+    "artist": "Colwiebe",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/aircraft-8.jpg",
+    "item": "Aero L-39 Albatros",
+    "collection": "Letadla",
+    "commons_title": "File:2019 Fort Worth Alliance Air Show 099 (Bell V-280 Valor and Aero L-39 Albatros).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2019_Fort_Worth_Alliance_Air_Show_099_%28Bell_V-280_Valor_and_Aero_L-39_Albatros%29.jpg",
+    "artist": "Michael Barera",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/lamborghini-1.jpg",
+    "item": "Miura",
+    "collection": "Lamborghini",
+    "commons_title": "File:1967 Lamborghini Miura P400.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1967_Lamborghini_Miura_P400.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

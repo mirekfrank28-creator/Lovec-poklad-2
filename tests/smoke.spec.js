@@ -13,6 +13,8 @@ test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
  await expect(page.locator('#infoModal')).not.toHaveClass(/hidden/);
  await expect(page.locator('#infoContent')).toContainText('Tvůj sběratelský přehled');
  await expect(page.locator('.collection-card').first()).toBeVisible();
+ const pricing=await page.evaluate(()=>({dogBase:LOVEC_CATALOG.collectionBaseValuesUSD.dogs,dogRare:LOVEC_CATALOG.collectionBaseValuesUSD.dogs*LOVEC_CATALOG.collectionRarityMultipliers.dogs.rare,stampBase:LOVEC_CATALOG.collectionBaseValuesUSD.stamps,stampRare:LOVEC_CATALOG.collectionBaseValuesUSD.stamps*LOVEC_CATALOG.collectionRarityMultipliers.stamps.rare}));
+ expect(pricing).toEqual({dogBase:1,dogRare:1.25,stampBase:1,stampRare:10});
  await page.locator('#closeInfo').click();
  await page.getByRole('button',{name:'Burza'}).click();
  await expect(page.locator('#infoContent')).toContainText('Jak bude burza fungovat');

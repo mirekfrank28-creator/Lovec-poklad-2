@@ -1237,5 +1237,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/birds-7.jpg",
+    "item": "Výr velký",
+    "collection": "Ptáci",
+    "commons_title": "Výr velký, zookoutek Břežanské údolí",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=10100529",
+    "provider": "Openverse",
+    "artist": "ŠJů (cs:ŠJů)",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
   }
 ]

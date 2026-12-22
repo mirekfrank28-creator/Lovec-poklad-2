@@ -1393,5 +1393,17 @@
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/cats-1.jpg",
+    "item": "Britská krátkosrstá",
+    "collection": "Kočičí plemena",
+    "commons_title": "File:Britská modrá krátkosrstá.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ABritsk%C3%A1_modr%C3%A1_kr%C3%A1tkosrst%C3%A1.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Veru753951",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

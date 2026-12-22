@@ -1297,5 +1297,17 @@
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/dogs-7.jpg",
+    "item": "Shiba inu",
+    "collection": "Psí plemena",
+    "commons_title": "File:2008-01-13 a Shiba Inu in Tainan.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2008-01-13_a_Shiba_Inu_in_Tainan.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "lazyshirley",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "attribution_required": "true"
   }
 ]

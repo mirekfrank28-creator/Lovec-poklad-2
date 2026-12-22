@@ -46,7 +46,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Kolekce</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="reward-card" id="rewardCard" aria-live="polite"></div><div class="result" id="result" aria-live="polite"></div></div></div>
 <script src="./vendor/leaflet.js?v=1.9.4"></script>
-<script src="items.js?v=20261222-photo-v3"></script>
+<script src="items.js?v=20261222-photo-v4"></script>
 <script>
 function startLovecGame(){
 (function(){
@@ -209,13 +209,14 @@ function loadCatalogPhoto(item,img,fallback){
   const ranked=usable.map((info,index)=>({info,index,score:tokens.reduce((n,word)=>n+(String(info.descriptionurl||'').toLocaleLowerCase().includes(word)?2:0),0)})).sort((x,y)=>y.score-x.score||x.index-y.index);
   return ranked[0].info.thumburl||ranked[0].info.url;
  };
- const cached=cache[item.id];
- if(cached){display(cached);return}
- // Local catalog image, if present. Missing files go straight to Commons.
+ // Always prefer the bundled image. A stale remote cache must never override
+ // a photo that is already part of the game release.
  const localUrl='./images/items/'+encodeURIComponent(item.id)+'.jpg';
  img.onload=()=>{img.dataset.photoLoading='done';reveal()};
  img.onerror=async()=>{
   img.onload=null;img.onerror=null;
+  const cached=cache[item.id];
+  if(cached){display(cached);return}
   try{
    const url=await findPhoto();
    if(!img.isConnected)return;

@@ -20,6 +20,26 @@ for match in re.finditer(pattern, source, re.S):
     ):
         collections.append((cid, item_index, name, cname))
 
+# Process the collection with the largest photo gap first. This makes the
+# weakest part of the catalog immediately testable after each deployment.
+photo_counts = {}
+for path in out.glob("*.jpg"):
+    match = re.match(r"^(.+)-(\\d+)\\.jpg$", path.name)
+    if match:
+        photo_counts[match.group(1)] = photo_counts.get(match.group(1), 0) + 1
+collection_sizes = {}
+for cid, item_index, name, cname in collections:
+    collection_sizes[cid] = collection_sizes.get(cid, 0) + 1
+missing_by_collection = {
+    cid: max(0, total - photo_counts.get(cid, 0))
+    for cid, total in collection_sizes.items()
+}
+collections.sort(key=lambda item: (-missing_by_collection[item[0]], item[0], item[1]))
+print("PHOTO GAP PRIORITY:", " | ".join(
+    f"{cid}: {missing_by_collection[cid]} missing"
+    for cid in sorted(missing_by_collection, key=lambda key: (-missing_by_collection[key], key))
+))
+
 def clean(value):
     value = re.sub(r"<[^>]+>", "", value or "")
     return re.sub(r"\s+", " ", value).strip()

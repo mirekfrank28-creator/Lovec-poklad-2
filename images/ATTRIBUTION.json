@@ -1645,5 +1645,17 @@
     "license": "Public domain",
     "license_url": "",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/technology-8.jpg",
+    "item": "Rubikova kostka",
+    "collection": "Technologické legendy",
+    "commons_title": "File:4x4 Rubik's Cube with colourful pattern.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A4x4_Rubik%27s_Cube_with_colourful_pattern.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Annatsach",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

@@ -1,10 +1,10 @@
 /* Lovec pokladu – katalog skutecnych sberatelskych predmetu */
 window.LOVEC_CATALOG = {
   rarity: {
-    common: { label: "Common", xp: 10 },
-    rare: { label: "Rare", xp: 40 },
-    epic: { label: "Epic", xp: 120 },
-    legendary: { label: "Legendary", xp: 500 }
+    common: { label: "Common" },
+    rare: { label: "Rare" },
+    epic: { label: "Epic" },
+    legendary: { label: "Legendary" }
   },
   rarityWeights: { common: 65, rare: 25, epic: 9, legendary: 1 },
   hexTreasureWeights: [60, 30, 10],

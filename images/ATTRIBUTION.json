@@ -1609,5 +1609,17 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/motorcycles-1.jpg",
+    "item": "Jawa 250 Pérák",
+    "collection": "Motocykly",
+    "commons_title": "File:Jawa 250 Pérák.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AJawa_250_P%C3%A9r%C3%A1k.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Marek Koudelka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

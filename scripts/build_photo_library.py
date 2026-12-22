@@ -73,6 +73,9 @@ class RateLimitExhausted(RuntimeError):
 class ItemTimeout(RuntimeError):
     """Skip one item when its five-minute search budget expires."""
 
+class ProviderDisabled(RuntimeError):
+    """A provider returned HTTP 429 and is skipped for the rest of this run."""
+
 ITEM_TIMEOUT_SECONDS = 300
 current_item_deadline = None
 
@@ -81,11 +84,14 @@ def check_item_deadline():
         raise ItemTimeout("five-minute item search limit reached")
 
 last_request_by_host = {}
+disabled_hosts = set()
 openverse_disabled = False
 
 def commons_open(request, timeout):
     check_item_deadline()
     host = urllib.parse.urlparse(request.full_url).netloc.casefold()
+    if host in disabled_hosts:
+        raise ProviderDisabled(f"{host} disabled after an earlier HTTP 429")
     if host.endswith("wikimedia.org"):
         min_gap = 12.0       # 5 requests/minute, well below the compliant 200/min ceiling
     elif host == "www.loc.gov":
@@ -112,7 +118,11 @@ def commons_open(request, timeout):
             check_item_deadline()
             return response
         except urllib.error.HTTPError as error:
-            if error.code not in (429, 500, 502, 503, 504):
+            if error.code == 429:
+                disabled_hosts.add(host)
+                print(f"HTTP 429 from {host}: disabling this provider for the rest of the run; respecting Retry-After without retrying.", flush=True)
+                raise ProviderDisabled(f"{host} returned HTTP 429") from error
+            if error.code not in (500, 502, 503, 504):
                 raise
             if attempt == 3:
                 raise RateLimitExhausted(
@@ -404,6 +414,10 @@ for cid, item_index, name, cname in collections:
                     print("OPENVERSE HTTP 429: skipping Openverse for this item.", flush=True)
                     break
                 print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
+            except ProviderDisabled:
+                openverse_disabled = True
+                print("OPENVERSE DISABLED FOR THIS RUN.", flush=True)
+                break
             except RateLimitExhausted:
                 print("OPENVERSE RATE LIMIT: skipping Openverse for this item.", flush=True)
                 break
@@ -442,6 +456,9 @@ for cid, item_index, name, cname in collections:
                         chosen_provider = "Library of Congress"
                         print("LOC MATCH:", query, "->", chosen[1].get("title"), flush=True)
                         break
+                except ProviderDisabled:
+                    print("LIBRARY OF CONGRESS DISABLED FOR THIS RUN.", flush=True)
+                    break
                 except Exception as error:
                     print("LOC SEARCH ERROR:", query, repr(error), flush=True)
 
@@ -469,6 +486,9 @@ for cid, item_index, name, cname in collections:
                         chosen_provider = "The Metropolitan Museum of Art"
                         print("MET MATCH:", query, "->", chosen[1].get("title"), flush=True)
                         break
+                except ProviderDisabled:
+                    print("THE MET DISABLED FOR THIS RUN.", flush=True)
+                    break
                 except Exception as error:
                     print("MET SEARCH ERROR:", query, repr(error), flush=True)
 
@@ -505,6 +525,9 @@ for cid, item_index, name, cname in collections:
                         chosen = candidates[0]
                         print("COMMONS MATCH:", query, "->", chosen[1].get("title"), flush=True)
                         break
+                except ProviderDisabled:
+                    print("WIKIMEDIA COMMONS DISABLED FOR THIS RUN; continuing without it.", flush=True)
+                    break
                 except RateLimitExhausted:
                     raise
                 except urllib.error.HTTPError as error:
@@ -551,6 +574,11 @@ for cid, item_index, name, cname in collections:
             save_manifest()
             publish_checkpoint()
             print("SAVED AND PUBLISHED:", name, target.stat().st_size, "bytes; GitHub checkpoint complete", flush=True)
+        except ProviderDisabled as error:
+            target.unlink(missing_ok=True)
+            missing.append(name)
+            print("DOWNLOAD PROVIDER DISABLED:", name, str(error), flush=True)
+            save_manifest()
         except RateLimitExhausted:
             target.unlink(missing_ok=True)
             raise

@@ -2,7 +2,7 @@
 """Build a locally hosted photo library from openly licensed sources.
 Missing photos are reported for manual review; no fake placeholders are created.
 """
-import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
+import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime, subprocess
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw, ImageFont
@@ -162,6 +162,33 @@ def save_manifest():
         json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
         encoding="utf-8"
     )
+
+def publish_checkpoint():
+    """Publish each successful photo and its attribution immediately."""
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
+    subprocess.run(["git", "add", "images/"], cwd=ROOT, check=True)
+    changed = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
+    if changed.returncode == 0:
+        return
+    subprocess.run(["git", "commit", "-m", "Checkpoint catalog photo"], cwd=ROOT, check=True)
+    for attempt in range(5):
+        subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=True)
+        rebase = subprocess.run(["git", "rebase", "origin/main"], cwd=ROOT)
+        if rebase.returncode != 0:
+            subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
+            if attempt == 4:
+                raise RuntimeError("Could not rebase photo checkpoint after 5 attempts")
+            time.sleep(2 * (attempt + 1))
+            continue
+        pushed = subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=ROOT)
+        if pushed.returncode == 0:
+            print("GITHUB CHECKPOINT: photo and attribution published.", flush=True)
+            return
+        subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
+        if attempt == 4:
+            raise RuntimeError("Could not publish photo checkpoint after 5 attempts")
+        time.sleep(2 * (attempt + 1))
 
 def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
@@ -488,7 +515,8 @@ for cid, item_index, name, cname in collections:
         }
         saved += 1
         save_manifest()
-        print("SAVED:", name, target.stat().st_size, "bytes; checkpoint saved", flush=True)
+        publish_checkpoint()
+        print("SAVED AND PUBLISHED:", name, target.stat().st_size, "bytes; GitHub checkpoint complete", flush=True)
     except RateLimitExhausted:
         target.unlink(missing_ok=True)
         raise

@@ -241,12 +241,7 @@ function loadCatalogPhoto(item,img,fallback){
  img.src=localUrl;
 }
 function catalogCardNumber(itemId){let n=0;for(const collection of LOVEC_CATALOG.collections){for(const entry of collection.items){n++;if(entry.id===itemId)return n}}return 0}
-function showRewardCard(item){
- const rarityCatalog=(window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{};
- const card=$('rewardCard'),rarity=rarityCatalog[item.rarity]||{label:item.rarity||'Common'};
- const rarityClass=String(item.rarity||'common').toLowerCase().replace(/[^a-z0-9-]/g,'');
- const collectionClass='collection-'+String(item.collectionId||'other').toLowerCase().replace(/[^a-z0-9-]/g,'');
- const COLLECTION_PALETTE={
+const COLLECTION_PALETTE={
  ferrari:['#e85b55','#4c2025'],lamborghini:['#e7c34f','#4d3b13'],porsche:['#d8a85b','#49331b'],supercars:['#e4774f','#4b281e'],
  'classic-cars':['#9eabb9','#303e4d'],motorcycles:['#df754c','#4a291f'],hockey:['#5da8e8','#193b5d'],football:['#63c98a','#194a36'],
  watches:['#d7c18b','#4b4025'],stamps:['#d38bba','#49283f'],coins:['#d9b45c','#4b3b19'],mammals:['#9cbb83','#31452b'],
@@ -255,6 +250,12 @@ function showRewardCard(item){
  cameras:['#b5b5b5','#373737'],instruments:['#d7a65b','#4a351b'],vinyl:['#bd9ce5','#3c2b54'],spacecraft:['#83aee4','#233d5b'],technology:['#73c4a4','#204638'],
  presidents:['#d2a66f','#49351f'],singers:['#df83a5','#4b2638'],actors:['#9da9d6','#303653']
  };
+function showRewardCard(item){
+ const rarityCatalog=(window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{};
+ const card=$('rewardCard'),rarity=rarityCatalog[item.rarity]||{label:item.rarity||'Common'};
+ const rarityClass=String(item.rarity||'common').toLowerCase().replace(/[^a-z0-9-]/g,'');
+ const collectionClass='collection-'+String(item.collectionId||'other').toLowerCase().replace(/[^a-z0-9-]/g,'');
+ 
  const colors=COLLECTION_PALETTE[item.collectionId]||['#c2a56b','#40351f'];
  card.className='reward-card visible '+rarityClass+' '+collectionClass;
  card.style.setProperty('--collection-color',colors[0]);

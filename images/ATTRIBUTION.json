@@ -1285,5 +1285,17 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/dogs-6.jpg",
+    "item": "Jezevčík",
+    "collection": "Psí plemena",
+    "commons_title": "File:Jezevec-a-jezevčík-v-antikvariátu-Smetana2011a.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AJezevec-a-jezev%C4%8D%C3%ADk-v-antikvari%C3%A1tu-Smetana2011a.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Ben Skála, Benfoto",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
   }
 ]

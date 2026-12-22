@@ -249,7 +249,7 @@ placeholder_count = 0
 missing = []
 for cid, item_index, name, cname in collections:
     filename = f"{cid}-{item_index}.jpg"
-    relative = fitems/{filename}"
+    relative = f"items/{filename}"
     target = out / filename
     prior = existing.get(relative, {})
     prior_title = prior.get("commons_title", "").casefold()

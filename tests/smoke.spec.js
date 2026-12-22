@@ -1,11 +1,11 @@
 const {test,expect}=require('@playwright/test');
 test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
- const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+ const pageErrors=[];const consoleErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
  await context.grantPermissions(['geolocation']);await context.setGeolocation({latitude:49.7475,longitude:13.3776});
  await page.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/,route=>route.abort());
  await page.goto('/');
  await page.waitForTimeout(1000);
- if(!(await page.locator('#map').evaluate(el=>el.classList.contains('leaflet-container')))) console.log('MAP STARTUP DEBUG',JSON.stringify({pageErrors,mapDebug:await page.locator('#mapDebug').textContent(),leaflet:await page.evaluate(()=>typeof window.L),mapClass:await page.locator('#map').getAttribute('class')}));
+ if(!(await page.locator('#map').evaluate(el=>el.classList.contains('leaflet-container')))) console.log('MAP STARTUP DEBUG',JSON.stringify({pageErrors,consoleErrors,mapDebug:await page.locator('#mapDebug').textContent(),leaflet:await page.evaluate(()=>typeof window.L),mapClass:await page.locator('#map').getAttribute('class'),scriptUrls:await page.locator('script').evaluateAll(xs=>xs.map(x=>x.src))}));
  await expect(page.locator('#map.leaflet-container')).toBeVisible({timeout:15000});
  await expect(page.locator('#accountValue')).toHaveText(/—|\$0\.00/);
  await page.getByRole('button',{name:/Kolekce/}).click();

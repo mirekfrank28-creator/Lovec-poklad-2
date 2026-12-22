@@ -199,6 +199,45 @@ def met_search(query):
             results.append(obj)
     return results
 
+def gbif_search(query):
+    params = {"scientificName": query, "mediaType": "StillImage", "limit": 25}
+    url = "https://api.gbif.org/v1/occurrence/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1"})
+    with commons_open(req, timeout=35) as response:
+        records = json.load(response).get("results", [])
+    found = []
+    for record in records:
+        for media in record.get("media", []) or []:
+            image_url = media.get("identifier")
+            license_url = str(media.get("license") or record.get("license") or "")
+            license_key = license_url.rstrip("/").split("/")[-1].casefold()
+            if image_url and license_key in {"cc0", "by", "by-sa"}:
+                found.append({"title": media.get("title") or record.get("scientificName") or query,
+                              "image": image_url, "source_page": record.get("references") or record.get("occurrenceID") or "",
+                              "license": license_key, "license_url": license_url, "artist": media.get("creator") or ""})
+    return found
+
+def inaturalist_search(query):
+    params = {"q": query, "photos": "true", "per_page": 30, "order": "desc", "order_by": "quality"}
+    url = "https://api.inaturalist.org/v1/observations?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1"})
+    with commons_open(req, timeout=35) as response:
+        records = json.load(response).get("results", [])
+    found = []
+    for record in records:
+        taxon = record.get("taxon") or {}
+        title = taxon.get("preferred_common_name") or taxon.get("name") or query
+        for photo in record.get("photos", []) or []:
+            license_key = str(photo.get("license_code") or "").casefold()
+            if license_key in {"cc0", "cc-by", "cc-by-sa"}:
+                image_url = photo.get("url") or ""
+                image_url = re.sub(r"/(square|small|thumb|medium)\\.", "/large.", image_url)
+                found.append({"title": title, "image": image_url, "source_page": record.get("uri") or "",
+                              "license": license_key,
+                              "license_url": "https://creativecommons.org/licenses/" + license_key.replace("cc-", "") + "/4.0/",
+                              "artist": photo.get("attribution") or ""})
+    return found
+
 def save_manifest():
     manifest_path.write_text(
         json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
@@ -445,6 +484,41 @@ for cid, item_index, name, cname in collections:
                 break
             except Exception as error:
                 print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
+
+        # Wildlife-specific open archives are particularly useful for mammals and birds.
+        if not chosen and cid in {"mammals", "birds", "cats", "dogs"}:
+            for provider_name, search_fn in (("iNaturalist", inaturalist_search), ("GBIF", gbif_search)):
+                try:
+                    records = []
+                    for query in (*english_aliases, name):
+                        records = search_fn(query)
+                        if records:
+                            break
+                    candidates = []
+                    for record in records:
+                        title = record.get("title", "")
+                        score = best_score(title, name, english_aliases)
+                        if score >= 1:
+                            license_key = record["license"]
+                            license_label = {"cc0": "CC0", "by": "CC BY", "cc-by": "CC BY", "by-sa": "CC BY-SA", "cc-by-sa": "CC BY-SA"}[license_key]
+                            page = {"title": title, "source_page": record.get("source_page", "")}
+                            metadata = {"LicenseShortName": {"value": license_label},
+                                        "LicenseUrl": {"value": record.get("license_url", "")},
+                                        "Artist": {"value": record.get("artist", "")},
+                                        "AttributionRequired": {"value": "false" if license_key == "cc0" else "true"}
+                                       }
+                            info = {"mime": "image/jpeg", "extmetadata": metadata}
+                            candidates.append((score, page, info, record["image"]))
+                    if candidates:
+                        candidates.sort(key=lambda row: row[0], reverse=True)
+                        chosen = candidates[0]
+                        chosen_provider = provider_name
+                        print(provider_name.upper() + " MATCH:", name, "->", chosen[1].get("title"), flush=True)
+                        break
+                except ProviderDisabled:
+                    print(provider_name.upper() + " DISABLED FOR THIS RUN.", flush=True)
+                except Exception as error:
+                    print(provider_name.upper() + " SEARCH ERROR:", name, repr(error), flush=True)
 
         # Additional public archives with no registration or API key:
         # Library of Congress (public catalog endpoint) and The Met Open Access.

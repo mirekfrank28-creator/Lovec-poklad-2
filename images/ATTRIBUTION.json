@@ -1249,5 +1249,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/classic-cars-2.jpg",
+    "item": "Citroën 2CV",
+    "collection": "Klasická auta",
+    "commons_title": "File:1978.citroen.2cv.750pix.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1978.citroen.2cv.750pix.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Adrian Pingstone",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
   }
 ]

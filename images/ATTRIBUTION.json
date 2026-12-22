@@ -1045,5 +1045,17 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/coins-1.jpg",
+    "item": "Česká 1 Kč",
+    "collection": "Mince",
+    "commons_title": "Czech Koruna #1",
+    "source_page": "https://www.flickr.com/photos/27446776@N00/528548878",
+    "provider": "Openverse",
+    "artist": "poplinre",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "attribution_required": "true"
   }
 ]

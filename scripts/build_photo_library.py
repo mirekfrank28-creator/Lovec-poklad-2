@@ -64,16 +64,33 @@ for cid, item_index, name, cname in collections:
     filename = f"{cid}-{item_index}.jpg"
     relative = f"items/{filename}"
     target = out / filename
-    if target.exists() and target.stat().st_size > 1500:
+    # Reject a known false positive: "Miura" also names a beach in Japan.
+    # A Lamborghini Miura photo must have automotive context in its Commons title.
+    prior = existing.get(relative, {})
+    prior_title = prior.get("commons_title", "").casefold()
+    force_refresh = (cid == "lamborghini" and item_index == 1 and
+                     any(term in prior_title for term in ("beach", "neighborhood")))
+    if force_refresh:
+        target.unlink(missing_ok=True)
+        existing.pop(relative, None)
+        print("REJECTED OLD FALSE MATCH:", name, prior.get("commons_title", ""))
+    if target.exists() and target.stat().st_size > 1500 and not force_refresh:
         if relative not in existing:
             existing[relative] = {"file": relative, "item": name, "collection": cname,
                                   "note": "Existing local image; original attribution needs verification."}
         continue
 
     chosen = None
-    # Search aliases are used only where the Czech catalog label is descriptive
-    # rather than a phrase normally present in Commons file titles.
+    # Explicit, brand-qualified aliases prevent ambiguous names and improve
+    # matching for model names commonly shortened in Commons file titles.
     aliases = {
+        "lamborghini-1": [("Lamborghini Miura", "Lamborghini Miura")],
+        "lamborghini-4": [("Lamborghini Murcielago", "Lamborghini Murcielago"),
+                          ("Lamborghini Murciélago", "Lamborghini Murciélago")],
+        "supercars-3": [("Bugatti Chiron", "Bugatti Chiron")],
+        "supercars-5": [("Koenigsegg Agera", "Koenigsegg Agera")],
+        "supercars-6": [("Ford GT", "Ford GT")],
+        "supercars-7": [("Aston Martin Valkyrie", "Aston Martin Valkyrie")],
         "stamps-8": [("Olympic postage stamp", "olympic postage stamp"),
                      ("Olympic Games stamp", "olympic games stamp")],
         # Album titles are rarely written in full in Commons file names.
@@ -142,5 +159,6 @@ for cid, item_index, name, cname in collections:
 
 manifest_path.write_text(json.dumps(list(existing.values()), ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Catalog items: {len(collections)}; new photos: {saved}; existing/manifest records: {len(existing)}; without verified photo: {len(missing)}")
+print("LOCAL PHOTO FILES:", len([p for p in out.glob("*.jpg") if p.is_file()]))
 if missing:
     print("Items needing manual photo selection:", " | ".join(missing))

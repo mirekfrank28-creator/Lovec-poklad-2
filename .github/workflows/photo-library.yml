@@ -36,5 +36,19 @@ jobs:
             echo "No new photo assets."
           else
             git commit -m "Add locally hosted catalog photos"
-            git push
+            # Another workflow or maintainer may update main while photos are downloading.
+            # Rebase on the latest main and retry instead of losing the downloaded batch.
+            for attempt in 1 2 3 4 5; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                echo "Photo batch pushed successfully."
+                exit 0
+              fi
+              echo "Push attempt $attempt failed; retrying after fetching latest main."
+              git rebase --abort || true
+              sleep $((attempt * 2))
+            done
+            echo "Could not push photo batch after 5 attempts."
+            exit 1
           fi

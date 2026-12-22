@@ -75,7 +75,14 @@ openverse_disabled = False
 
 def commons_open(request, timeout):
     host = urllib.parse.urlparse(request.full_url).netloc.casefold()
-    min_gap = 12.0 if host.endswith("wikimedia.org") else 3.0
+    if host.endswith("wikimedia.org"):
+        min_gap = 12.0       # 5 requests/minute, well below the compliant 200/min ceiling
+    elif host == "www.loc.gov":
+        min_gap = 5.0        # 12 requests/minute, below LoC's 20/minute limit
+    elif host == "api.openverse.org":
+        min_gap = 10.0       # conservative anonymous use; inspect rate-limit headers
+    else:
+        min_gap = 3.0        # The Met permits up to 80 requests/second
     last_request = last_request_by_host.get(host, 0.0)
     delay = min_gap - (time.monotonic() - last_request)
     if delay > 0:
@@ -107,7 +114,7 @@ def commons_open(request, timeout):
                         wait = None
             if wait is None:
                 wait = min(300, 30 * (2 ** attempt))
-            wait = min(max(wait, 5), 300)
+            wait = max(wait, 5)  # never retry earlier than Retry-After requests
             print(f"API HTTP {error.code}; retry {attempt + 1}/4 after {int(wait)} seconds.", flush=True)
             time.sleep(wait)
     raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
@@ -120,7 +127,7 @@ def api(query):
         "maxlag": 5
     }
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0 (https://github.com/mirekfrank28-creator/Lovec-poklad-2; contact via repository issues)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
@@ -130,27 +137,27 @@ def openverse_api(query):
         "license": "by,by-sa,cc0,pdm", "mature": "false"
     }
     url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0 (https://github.com/mirekfrank28-creator/Lovec-poklad-2; contact via repository issues)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
 def loc_search(query):
     params = {"q": query, "fo": "json", "c": 20}
     url = "https://www.loc.gov/photos/?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response).get("results", [])
 
 def met_search(query):
     params = {"q": query, "hasImages": "true", "isPublicDomain": "true", "offset": 0, "limit": 20}
     url = "https://collectionapi.metmuseum.org/public/collection/v1.1/search?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
     with commons_open(req, timeout=35) as response:
         ids = json.load(response).get("objectIDs") or []
     results = []
     for object_id in ids[:8]:
         detail_url = f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{object_id}"
-        detail_req = urllib.request.Request(detail_url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0"})
+        detail_req = urllib.request.Request(detail_url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
         with commons_open(detail_req, timeout=35) as response:
             obj = json.load(response)
         if obj.get("isPublicDomain") and obj.get("primaryImage"):
@@ -486,7 +493,7 @@ for cid, item_index, name, cname in collections:
 
     score, page, info, url = chosen
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.2 (photo catalog; GitHub project)"})
+        request = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1 (https://github.com/mirekfrank28-creator/Lovec-poklad-2)"})
         with commons_open(request, timeout=45) as response:
             raw = response.read()
         image = Image.open(BytesIO(raw))

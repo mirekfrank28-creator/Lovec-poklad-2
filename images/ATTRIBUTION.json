@@ -1633,5 +1633,17 @@
     "license": "CC BY-SA 3.0",
     "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/technology-6.jpg",
+    "item": "Tamagotchi",
+    "collection": "Technologické legendy",
+    "commons_title": "File:David's Tamagotchi.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ADavid%27s_Tamagotchi.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "David",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
   }
 ]

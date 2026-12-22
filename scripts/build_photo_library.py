@@ -13,7 +13,7 @@ out.mkdir(parents=True,exist_ok=True)
 collections=[]
 for match in re.finditer(r'\{\s*id\s*:\s*"([^"]+)"\s*,\s*name\s*:\s*"([^"]+)"\s*,\s*items\s*:\s*\[(.*?)\]\s*\}',source,re.S):
     cid,cname,body=match.groups()
-    for name,rarity,xp in re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]',body):
+    for item_index,(name,rarity,xp) in enumerate(re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]',body):
         name=bytes(name,"utf-8").decode("unicode_escape")
         collections.append((cid,name,cname))
 manifest=[]
@@ -27,8 +27,8 @@ def score(title,name):
     t=title.lower().replace("_"," ")
     words=[w for w in re.findall(r"[\wÀ-ž]+",name.lower()) if len(w)>2]
     return (5 if name.lower() in t else 0)+sum(1 for w in words if w in t)
-for n,(cid,name,cname) in enumerate(collections,1):
-    filename=re.sub(r"[^a-zA-Z0-9_-]","_",cid+"-"+str(n))+".jpg"
+for n,(cid,item_index,name,cname) in enumerate(collections,1):
+    filename=cid+"-"+str(item_index)+".jpg"
     target=out/filename
     if target.exists() and target.stat().st_size>1500: continue
     queries=[f'"{name}"',name]

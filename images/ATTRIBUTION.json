@@ -1189,5 +1189,17 @@
     "license": "CC BY",
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-7.jpg",
+    "item": "Tygr ussurijský",
+    "collection": "Volně žijící savci",
+    "commons_title": "Tygr ussurijský",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=34141273",
+    "provider": "Openverse",
+    "artist": "Kankovaa",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution_required": "true"
   }
 ]

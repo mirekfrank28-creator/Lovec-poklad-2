@@ -39,6 +39,8 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
 .bottom-nav .nav-icon{font-size:20px;line-height:1.1;color:#f6c453}
 .bottom-nav .menu-percent{margin:0;padding:1px 5px;font-size:9px}
 @media(min-width:650px){.bottom-nav{max-width:760px;width:100%;margin:0 auto}}
+/* Hide the changing location/test hint from the main game panel. Keep its element for existing game logic. */
+#hint{display:none!important}
 </style></head>
 <body><div class="app">
 <header><div class="brand">LOVEC <span>POKLADŮ</span></div><div class="tag">DOBRODRUŽNÁ HRA</div></header>
@@ -47,7 +49,7 @@ button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:1
  <div class="row"><div class="status">Najdi pole na mapě a otevři poklad, když v něm stojíš.</div></div>
  <div class="stats"><div class="stat"><b id="xp">0</b><small>XP celkem</small></div><div class="stat"><b id="level">1</b><small>Úroveň</small></div><div class="stat"><b id="found">0</b><small>Prohledaná pole</small></div><div class="stat"><b>250 m²</b><small>Velikost pole</small></div></div>
  <div class="notice" id="hint">Pole lze otevřít pouze tehdy, když se v něm nacházíš.</div>
- <div class="notice">Offline testovací režim · nálezy a postup se ukládají pouze v tomto zařízení. Burza, pošta a žebříček jsou zatím pouze připravené ukázky bez online funkčnosti.</div>
+ 
 </section><nav class="bottom-nav" aria-label="Hlavní navigace"><button id="collectionsBtn" aria-label="Kolekce"><span class="nav-icon">▦</span><span>Kolekce</span><small class="menu-percent" id="collectionMenuPercent">0 %</small></button><button id="marketBtn" aria-label="Burza"><span class="nav-icon">⇄</span><span>Burza</span></button><button id="mailBtn" aria-label="Pošta"><span class="nav-icon">✉</span><span>Pošta</span></button><button id="leaderboardBtn" aria-label="Žebříček"><span class="nav-icon">🏆</span><span>Žebříček</span></button></nav></div>
 <div class="modal hidden" id="infoModal"><div class="sheet"><div class="row"><strong id="infoTitle">Kolekce</strong><button class="secondary" id="closeInfo">Zavřít</button></div><div id="infoContent" class="notice"></div></div></div>
 <div class="modal hidden" id="chestModal"><div class="sheet"><div class="row"><strong id="fieldTitle">Herní pole</strong><button class="secondary" id="closeModal">Zavřít</button></div><p class="status">V poli je podle jeho nastavení 1, 2 nebo 3 poklady. Máš 3 pokusy – každá truhla jde otevřít jen jednou.</p><div class="attempts" id="attempts"><span>Pokusy:</span><span class="attempt-dot">1</span><span class="attempt-dot">2</span><span class="attempt-dot">3</span></div><div class="chests" id="chests"></div><div class="reward-card" id="rewardCard" aria-live="polite"></div><div class="result" id="result" aria-live="polite"></div></div></div>

@@ -75,12 +75,12 @@ openverse_disabled = False
 
 def commons_open(request, timeout):
     host = urllib.parse.urlparse(request.full_url).netloc.casefold()
-    min_gap = 7.0 if host.endswith("wikimedia.org") else 1.0
+    min_gap = 12.0 if host.endswith("wikimedia.org") else 3.0
     last_request = last_request_by_host.get(host, 0.0)
     delay = min_gap - (time.monotonic() - last_request)
     if delay > 0:
         time.sleep(delay)
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             response = urllib.request.urlopen(request, timeout=timeout)
             last_request_by_host[host] = time.monotonic()
@@ -88,7 +88,7 @@ def commons_open(request, timeout):
         except urllib.error.HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504):
                 raise
-            if attempt == 1:
+            if attempt == 3:
                 raise RateLimitExhausted(
                     f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
                 ) from error
@@ -106,9 +106,9 @@ def commons_open(request, timeout):
                     except (TypeError, ValueError, OverflowError):
                         wait = None
             if wait is None:
-                wait = min(120, 30 * (2 ** attempt))
-            wait = min(max(wait, 5), 120)
-            print(f"API HTTP {error.code}; retry {attempt + 1}/3 after {int(wait)} seconds.", flush=True)
+                wait = min(300, 30 * (2 ** attempt))
+            wait = min(max(wait, 5), 300)
+            print(f"API HTTP {error.code}; retry {attempt + 1}/4 after {int(wait)} seconds.", flush=True)
             time.sleep(wait)
     raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
 

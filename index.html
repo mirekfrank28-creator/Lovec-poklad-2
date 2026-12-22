@@ -553,7 +553,7 @@ function openInfo(which){
   else{
    const grouped={};inventory.slice().reverse().forEach(item=>{(grouped[item.rarity]??=[]).push(item)});
    const order=['legendary','epic','rare','common'];
-   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · '+totalCollectionValue()+' XP</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+(((window.LOVEC_CATALOG&&LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[r])||{label:r}).label)+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+formatUSD(item.priceUSD)</li>').join('')+'</ul>').join('');
+   $('infoContent').innerHTML='<strong>Celkem '+inventory.length+' předmětů · 'hodnota '+formatUSD(totalCollectionValue())+'</strong>'+order.filter(r=>grouped[r]).map(r=>'<h3>'+(((window.LOVEC_CATALOG&&LOVEC_CATALOG.rarity&&LOVEC_CATALOG.rarity[r])||{label:r}).label)+'</h3><ul>'+grouped[r].map(item=>'<li>'+item.name+' – '+item.collectionName+' · '+formatUSD(item.priceUSD)</li>').join('')+'</ul>').join('');
   }
  }else{
   renderCollections(owned);
@@ -765,7 +765,7 @@ function chooseChest(i,button){
  // End the round without revealing any unopened chests.
  // Only the three selected chests keep their discovered contents visible.
  [...$('chests').children].forEach(chest=>{chest.disabled=true;});
- $('result').textContent='Konec hledání: získal jsi '+roundFound+' '+(roundFound===1?'předmět':roundFound>=2&&roundFound<=4?'předměty':'předmětů')+'. Celkem máš '+inventory.length+' '+(inventory.length===1?'předmět':inventory.length>=2&&inventory.length<=4?'předměty':'předmětů')+' a '+totalCollectionValue()+' XP.';
+ $('result').textContent='Konec hledání: získal jsi '+roundFound+' '+(roundFound===1?'předmět':roundFound>=2&&roundFound<=4?'předměty':'předmětů')+'. Celkem máš '+inventory.length+' '+(inventory.length===1?'předmět':inventory.length>=2&&inventory.length<=4?'předměty':'předmětů')+' a 'v hodnotě '+formatUSD(totalCollectionValue())+'.';
  activeCell.poly.setStyle({color:'#d66b70',weight:1.5,fillColor:'#d66b70',fillOpacity:.20});
  $('found').textContent=found;updateInventoryStats();
  $('hint').textContent='Pole '+activeCell.key.replace(',',' / ')+' je prohledané. Testovací režim: můžeš pokračovat bez čekání.';

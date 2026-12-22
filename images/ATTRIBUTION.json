@@ -1453,5 +1453,17 @@
     "license": "CC0",
     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/football-3.jpg",
+    "item": "Kylian Mbappé",
+    "collection": "Fotbalové kartičky",
+    "commons_title": "File:Kylian Mbappé.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AKylian_Mbapp%C3%A9.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Кирилл Венедиктов",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
   }
 ]

@@ -1,6 +1,10 @@
 name: Monitor photo library progress
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/photo-library-monitor.yml'
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
@@ -28,7 +32,7 @@ jobs:
             const statePath = ".github/photo-monitor-state.json";
 
             const listing = await github.rest.repos.getContent({owner, repo, path});
-            const photos = listing.data.filter(x => x.type === "file" && /\\.jpe?g$/i.test(x.name));
+            const photos = listing.data.filter(x => x.type === "file" && /\.jpe?g$/i.test(x.name));
             const count = photos.length;
 
             let state = null;
@@ -65,7 +69,7 @@ jobs:
                   runLine,
                   "",
                   "Pokud se fotografie nezačnou přidávat, stahování je potřeba zastavit a opravit zdroj nebo strategii vyhledávání."
-                ].join("\\n");
+                ].join("\n");
                 if (!alert) {
                   await github.rest.issues.create({
                     owner, repo,
@@ -93,7 +97,7 @@ jobs:
               state = {count, checked_at: now};
             }
 
-            const encoded = Buffer.from(JSON.stringify(state, null, 2) + "\\n").toString("base64");
+            const encoded = Buffer.from(JSON.stringify(state, null, 2) + "\n").toString("base64");
             let sha;
             try {
               const old = await github.rest.repos.getContent({owner, repo, path: statePath});

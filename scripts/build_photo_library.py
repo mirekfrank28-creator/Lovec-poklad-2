@@ -123,6 +123,16 @@ def api(query):
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
+def openverse_api(query):
+    params = {
+        "q": query, "page": 1, "page_size": 20,
+        "license": "by,by-sa,cc0,pdm", "mature": "false"
+    }
+    url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.3 (photo catalog; GitHub project)"})
+    with commons_open(req, timeout=35) as response:
+        return json.load(response)
+
 def save_manifest():
     manifest_path.write_text(
         json.dumps(list(existing.values()), ensure_ascii=False, indent=2),
@@ -175,8 +185,43 @@ for cid, item_index, name, cname in collections:
         continue
 
     chosen = None
-    # Explicit, brand-qualified aliases prevent ambiguous names and improve
-    # matching for model names commonly shortened in Commons file titles.
+    # Openverse is the primary provider; Commons remains the fallback.
+    # Require the full item name in the candidate title to avoid unrelated images.
+    try:
+        results = openverse_api(name).get("results", [])
+        candidates = []
+        for result in results:
+            title = result.get("title", "")
+            score = rank_candidate(title, name)
+            image_url = result.get("url")
+            license_name = (result.get("license") or "").casefold()
+            if score >= 0 and image_url and license_name in {
+                "by", "by-sa", "cc0", "pdm"
+            }:
+                ext = (result.get("filetype") or "").lower()
+                mime = "image/png" if ext == "png" else "image/webp" if ext == "webp" else "image/jpeg"
+                metadata = {
+                    "LicenseShortName": {"value": f"CC {license_name.upper()}"},
+                    "LicenseUrl": {"value": result.get("license_url", "")},
+                    "Artist": {"value": result.get("creator", "")},
+                    "AttributionRequired": {"value": "true" if license_name in ("by", "by-sa") else "false"}
+                }
+                page = {
+                    "title": title,
+                    "source_page": result.get("foreign_landing_url") or result.get("detail_url", "")
+                }
+                info = {"mime": mime, "thumburl": image_url, "extmetadata": metadata}
+                candidates.append((score, page, info, image_url))
+        if candidates:
+            candidates.sort(key=lambda row: row[0], reverse=True)
+            chosen = candidates[0]
+            print("OPENVERSE MATCH:", name, "->", chosen[1].get("title"), flush=True)
+    except RateLimitExhausted:
+        print("OPENVERSE RATE LIMIT: falling back to Wikimedia Commons for", name, flush=True)
+    except Exception as error:
+        print("OPENVERSE SEARCH ERROR:", name, repr(error), flush=True)
+
+    # Wikimedia Commons fallback; avoid it when Openverse has a verified match.
     aliases = {
         "lamborghini-1": [("Lamborghini Miura", "Lamborghini Miura")],
         "lamborghini-4": [("Lamborghini Murcielago", "Lamborghini Murcielago"),
@@ -187,33 +232,32 @@ for cid, item_index, name, cname in collections:
         "supercars-7": [("Aston Martin Valkyrie", "Aston Martin Valkyrie")],
         "stamps-8": [("Olympic postage stamp", "olympic postage stamp"),
                      ("Olympic Games stamp", "olympic games stamp")],
-        # Album titles are rarely written in full in Commons file names.
         "vinyl-4": [("David Bowie Ziggy Stardust album cover", "Ziggy Stardust")],
     }
-    search_terms = [(f'"{name}"', name), (f'"{name}" {cname}', name)]
-    search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
-    for query, match_name in search_terms:
-        try:
-            pages = api(query).get("query", {}).get("pages", {})
-            candidates = []
-            for page in pages.values():
-                info = (page.get("imageinfo") or [{}])[0]
-                mime = info.get("mime", "")
-                url = info.get("thumburl") or info.get("url")
-                if mime not in ("image/jpeg", "image/png", "image/webp") or not url:
-                    continue
-                score = rank_candidate(page.get("title", ""), match_name)
-                if score >= 0:
-                    candidates.append((score, page, info, url))
-            if candidates:
-                candidates.sort(key=lambda row: row[0], reverse=True)
-                chosen = candidates[0]
-                break
-        except RateLimitExhausted:
-            raise
-        except Exception as error:
-            print("SEARCH ERROR:", name, repr(error))
-
+    if not chosen:
+        search_terms = [(f'"{name}"', name), (f'"{name}" {cname}', name)]
+        search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
+        for query, match_name in search_terms:
+            try:
+                pages = api(query).get("query", {}).get("pages", {})
+                candidates = []
+                for page in pages.values():
+                    info = (page.get("imageinfo") or [{}])[0]
+                    mime = info.get("mime", "")
+                    url = info.get("thumburl") or info.get("url")
+                    if mime not in ("image/jpeg", "image/png", "image/webp") or not url:
+                        continue
+                    score = rank_candidate(page.get("title", ""), match_name)
+                    if score >= 0:
+                        candidates.append((score, page, info, url))
+                if candidates:
+                    candidates.sort(key=lambda row: row[0], reverse=True)
+                    chosen = candidates[0]
+                    break
+            except RateLimitExhausted:
+                raise
+            except Exception as error:
+                print("COMMONS SEARCH ERROR:", name, repr(error))
     if not chosen:
         missing.append(name)
         print("NO VERIFIED TITLE MATCH:", name)
@@ -239,7 +283,8 @@ for cid, item_index, name, cname in collections:
         existing[relative] = {
             "file": relative, "item": name, "collection": cname,
             "commons_title": page.get("title", ""),
-            "source_page": "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", "").replace(" ", "_")),
+            "source_page": page.get("source_page") or ("https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", "").replace(" ", "_"))),
+            "provider": "Openverse" if page.get("source_page") else "Wikimedia Commons",
             "artist": clean(metadata.get("Artist", {}).get("value", "")),
             "license": license_name, "license_url": license_url,
             "attribution_required": clean(metadata.get("AttributionRequired", {}).get("value", ""))

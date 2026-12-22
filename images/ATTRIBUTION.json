@@ -1309,5 +1309,17 @@
     "license": "CC BY-SA 2.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/stamps-6.jpg",
+    "item": "známka OSN",
+    "collection": "Poštovní známky",
+    "commons_title": "File:United Nations (UN) Postage Stamp.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AUnited_Nations_%28UN%29_Postage_Stamp.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Paasikivi",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
   }
 ]

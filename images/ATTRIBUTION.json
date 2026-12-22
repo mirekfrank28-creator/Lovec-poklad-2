@@ -1357,5 +1357,17 @@
     "license": "CC0 – The Met Open Access public domain",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/coins-9.jpg",
+    "item": "Maria Terezie – tolar",
+    "collection": "Mince",
+    "commons_title": "Thaler of Empress Maria Theresa",
+    "source_page": "https://www.metmuseum.org/art/collection/search/237844",
+    "provider": "The Metropolitan Museum of Art",
+    "artist": "",
+    "license": "CC0 – The Met Open Access public domain",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution_required": "false"
   }
 ]

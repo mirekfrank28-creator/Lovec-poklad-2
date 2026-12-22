@@ -56,7 +56,7 @@ jobs:
               const alert = openIssues.data.find(i => i.title.startsWith("Photo library stalled:"));
 
               if (added <= 0) {
-                const runs = await github.rest.actions.listWorkflowRuns({
+                const runs = await github.rest.actions.listWorkflowRunsForRepo({
                   owner, repo, per_page: 30
                 });
                 const photoRun = runs.data.workflow_runs.find(r => r.name === "Build local treasure photo library");

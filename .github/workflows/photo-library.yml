@@ -1,4 +1,5 @@
 name: Build local treasure photo library
+# Trigger a fresh photo-library run after the previous batch stalled.
 on:
   push:
     branches: [main]

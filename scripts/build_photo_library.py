@@ -236,6 +236,27 @@ def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
 
 SEARCH_ALIASES = {
+    # English-first search terms. Czech display names in items.js remain unchanged.
+    "birds-1": ["great tit", "great tit bird Parus major"],
+    "birds-2": ["common blackbird", "Eurasian blackbird Turdus merula"],
+    "birds-3": ["white stork", "Ciconia ciconia"],
+    "birds-4": ["common kingfisher", "Eurasian kingfisher Alcedo atthis"],
+    "birds-5": ["peregrine falcon", "Falco peregrinus"],
+    "birds-6": ["white-tailed eagle", "Haliaeetus albicilla"],
+    "birds-7": ["Eurasian eagle-owl", "Bubo bubo"],
+    "birds-8": ["greater flamingo", "Phoenicopterus roseus"],
+    "birds-9": ["Andean condor", "Vultur gryphus"],
+    "birds-10": ["wandering albatross", "Diomedea exulans"],
+    "classic-cars-1": ["Volkswagen Beetle", "VW Type 1", "Volkswagen Käfer"],
+    "classic-cars-2": ["Citroen 2CV", "Citroen deux chevaux"],
+    "classic-cars-3": ["classic Mini Cooper 1960s"],
+    "classic-cars-4": ["Skoda 1000 MB", "Škoda 1000 MB classic car"],
+    "classic-cars-5": ["Tatra 603 classic car"],
+    "classic-cars-6": ["Jaguar E-Type"],
+    "classic-cars-7": ["Mercedes-Benz 300 SL Gullwing"],
+    "classic-cars-8": ["1967 Ford Mustang"],
+    "classic-cars-9": ["Chevrolet Corvette C2"],
+    "classic-cars-10": ["BMW 2002 Turbo"],
     "coins-1": ["Czech 1 koruna coin", "Czech one-koruna coin"],
     "coins-2": ["Czech 2 koruna coin", "Czech two-koruna coin"],
     "coins-3": ["Czech 5 koruna coin", "Czech five-koruna coin", "Czech Republic 5 koruna coin"],
@@ -367,8 +388,8 @@ for cid, item_index, name, cname in collections:
         # Try the exact item, item + collection context, and a less restrictive phrase.
         english_aliases = SEARCH_ALIASES.get(f"{cid}-{item_index}", [])
         search_queries = list(dict.fromkeys([
-            name,
             *english_aliases,
+            name,
             f"{name} {cname}",
             *[f"{alias} photo" for alias in english_aliases],
             f"{name} photo",
@@ -427,7 +448,7 @@ for cid, item_index, name, cname in collections:
         # Additional public archives with no registration or API key:
         # Library of Congress (public catalog endpoint) and The Met Open Access.
         if not chosen:
-            for query in (name, *english_aliases, f"{name} {cname}"):
+            for query in (*english_aliases, name, f"{name} {cname}"):
                 try:
                     records = loc_search(query)
                     candidates = []
@@ -463,7 +484,7 @@ for cid, item_index, name, cname in collections:
                     print("LOC SEARCH ERROR:", query, repr(error), flush=True)
 
         if not chosen:
-            for query in (name, f"{name} {cname}"):
+            for query in (*english_aliases, name, f"{name} {cname}"):
                 try:
                     records = met_search(query)
                     candidates = []
@@ -505,7 +526,7 @@ for cid, item_index, name, cname in collections:
             "vinyl-4": [("David Bowie Ziggy Stardust album cover", "Ziggy Stardust")],
         }
         if not chosen:
-            search_terms = [(name, name), *[(alias, alias) for alias in english_aliases], (f"{name} {cname}", name)]
+            search_terms = [*((alias, alias) for alias in english_aliases), (name, name), (f"{name} {cname}", name)]
             search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
             for query, match_name in search_terms:
                 try:

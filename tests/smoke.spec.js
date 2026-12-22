@@ -17,7 +17,7 @@ test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
  const value=(collection,rarity)=>{const base=LOVEC_CATALOG.collectionBaseValuesUSD[collection];const custom=LOVEC_CATALOG.collectionRarityMarkupPct[collection];const pct=(custom||LOVEC_CATALOG.rarityMarkupPct)[rarity]||0;return Math.round(base*(1+pct/100)*100)/100};
  return {dogCommon:value('dogs','common'),dogRare:value('dogs','rare'),lamborghiniLegendary:value('lamborghini','legendary'),ferrariLegendary:value('ferrari','legendary'),stampCommon:value('stamps','common'),stampRare:value('stamps','rare'),stampEpic:value('stamps','epic')};
  });
- expect(pricing).toEqual({dogCommon:1,dogRare:1.25,lamborghiniLegendary:300,ferrariLegendary:375,stampCommon:1,stampRare:10,stampEpic:25});
+ expect(pricing).toEqual({dogCommon:1,dogRare:1.25,lamborghiniLegendary:625000,ferrariLegendary:750000,stampCommon:1,stampRare:10,stampEpic:25});
  await page.locator('#closeInfo').click();
  await page.getByRole('button',{name:'Burza'}).click();
  await expect(page.locator('#infoContent')).toContainText('Jak bude burza fungovat');

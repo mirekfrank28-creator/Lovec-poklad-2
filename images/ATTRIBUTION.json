@@ -440,5 +440,38 @@
     "license": "Public domain",
     "license_url": "",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/spacecraft-8.jpg",
+    "item": "Mars rover Perseverance",
+    "collection": "Kosmické sondy a lodě",
+    "commons_title": "File:EDL Cameras Mars 2020 - Perseverance rover.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AEDL_Cameras_Mars_2020_-_Perseverance_rover.jpg",
+    "artist": "NASA/JPL-Caltech",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/stamps-8.jpg",
+    "item": "známka s olympijským motivem",
+    "collection": "Poštovní známky",
+    "commons_title": "File:East Germany 1971 Postage Stamp - Olympic Committee.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AEast_Germany_1971_Postage_Stamp_-_Olympic_Committee.jpg",
+    "artist": "Deutsche Post der DDR",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/actors-9.jpg",
+    "item": "Jackie Chan",
+    "collection": "Herci a herečky",
+    "commons_title": "File:Jackie Chan & Laura Weissbecker (7588076256).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AJackie_Chan_%26_Laura_Weissbecker_%287588076256%29.jpg",
+    "artist": "Gage Skidmore from Peoria, AZ, United States of America",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "attribution_required": "true"
   }
 ]

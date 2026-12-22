@@ -1573,5 +1573,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/birds-10.jpg",
+    "item": "Albatros stěhovavý",
+    "collection": "Ptáci",
+    "commons_title": "Wandering albatross species complex",
+    "source_page": "https://www.inaturalist.org/observations/421024910",
+    "provider": "iNaturalist",
+    "artist": "no rights reserved",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution_required": "false"
   }
 ]

@@ -309,7 +309,7 @@ for cid, item_index, name, cname in collections:
                     if score < 50 or not image_url:
                         continue
                     metadata = {
-                        "LicenseShortName": {"value": "Google usage-rights filtered (CC/public domain)"},
+                        "LicenseShortName": {"value": "Google usage-rights filter: CC/public domain (verify source terms)"},
                         "LicenseUrl": {"value": "https://creativecommons.org/share-your-work/cclicenses/"},
                         "Artist": {"value": result.get("displayLink", "")},
                         "AttributionRequired": {"value": "true"}
@@ -333,7 +333,7 @@ for cid, item_index, name, cname in collections:
         f"{name} {cname}",
         " ".join(tokens(name)),
     ]))
-    for query in search_queries:
+    for query in ([] if chosen else search_queries):
         try:
             results = openverse_api(query).get("results", [])
             candidates = []

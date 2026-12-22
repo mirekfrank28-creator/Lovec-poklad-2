@@ -214,9 +214,9 @@ SEARCH_ALIASES = {
     "technology-12": ["LEGO astronaut minifigure"],
     "actors-11": ["Jiří Menzel portrait"],
 };
-function best_score(title, name, aliases = []) {
-    return Math.max(rank_candidate(title, name), ...aliases.map(alias => rank_candidate(title, alias)));
-}
+def best_score(title, name, aliases=None):
+    aliases = aliases or []
+    return max([rank_candidate(title, name)] + [rank_candidate(title, alias) for alias in aliases])
 
 def rank_candidate(title, name):
     # Deliberately permissive: accept a single meaningful word match so that

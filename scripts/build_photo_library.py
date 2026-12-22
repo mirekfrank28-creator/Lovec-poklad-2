@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Build a conservative, locally hosted and licensed photo library."""
+"""Build a conservative, locally hosted and licensed photo library.
+
+When no verified openly licensed source photo can be found, generate a
+local placeholder image so every catalog item still has an asset.
+"""
 import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
 from io import BytesIO
 from pathlib import Path
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / "items.js").read_text(encoding="utf-8")
@@ -22,7 +26,6 @@ for match in re.finditer(pattern, source, re.S):
 
 # Prioritize the collection with the largest percentage of missing photos.
 # Count only filenames matching the catalog's exact <collection>-<index>.jpg pattern.
-# This also fixes the previous over-escaped regex, which counted zero existing photos.
 photo_counts = {}
 for path in out.glob("*.jpg"):
     match = re.match(r"^(.+)-(\d+)\.jpg$", path.name)
@@ -39,8 +42,6 @@ drop_rate_by_collection = {
     cid: (missing_by_collection[cid] / total) if total else 0
     for cid, total in collection_sizes.items()
 }
-# Build a strict category queue: all items from the highest-drop category
-# are processed first, then all items from the next category, and so on.
 ordered_collection_ids = sorted(
     collection_sizes,
     key=lambda cid: (-drop_rate_by_collection[cid], cid)
@@ -86,7 +87,6 @@ def commons_open(request, timeout):
             last_request_by_host[host] = time.monotonic()
             return response
         except urllib.error.HTTPError as error:
-            last_commons_request = time.monotonic()
             if error.code not in (429, 500, 502, 503, 504):
                 raise
             if attempt == 2:
@@ -150,12 +150,89 @@ def rank_candidate(title, name):
     if not wanted:
         return -1
     matched = sum(word in title_tokens for word in wanted)
-    # Reject partial matches: every meaningful name token must occur in the file title.
     if matched != len(wanted):
         return -1
     normalized_title = " " + " ".join(tokens(title.replace("_", " "))) + " "
     phrase = " " + " ".join(wanted) + " "
     return 100 + (40 if phrase in normalized_title else 0) + len(wanted)
+
+def text_wrap(draw, text, font, max_width):
+    words = text.split()
+    if not words:
+        return [""]
+    lines = []
+    current = words[0]
+    for word in words[1:]:
+        trial = f"{current} {word}"
+        if draw.textbbox((0, 0), trial, font=font)[2] <= max_width:
+            current = trial
+        else:
+            lines.append(current)
+            current = word
+    lines.append(current)
+    return lines
+
+def pick_colors(cid, item_index):
+    palette = [
+        ((21, 24, 31), (70, 95, 140)),
+        ((36, 26, 24), (132, 72, 48)),
+        ((18, 35, 33), (48, 126, 107)),
+        ((35, 19, 44), (112, 64, 160)),
+        ((32, 33, 19), (153, 120, 51)),
+        ((22, 31, 46), (53, 119, 214)),
+    ]
+    seed = sum(ord(c) for c in cid) + item_index
+    return palette[seed % len(palette)]
+
+def make_placeholder(target, relative, cid, item_index, name, cname, reason):
+    bg1, bg2 = pick_colors(cid, item_index)
+    image = Image.new("RGB", (900, 900), bg1)
+    draw = ImageDraw.Draw(image)
+    for y in range(900):
+        blend = y / 899
+        color = tuple(int(bg1[i] * (1 - blend) + bg2[i] * blend) for i in range(3))
+        draw.line((0, y, 900, y), fill=color)
+    draw.rounded_rectangle((55, 55, 845, 845), radius=38, outline=(255, 255, 255), width=4)
+    draw.rounded_rectangle((90, 90, 810, 230), radius=28, fill=(255, 255, 255))
+    draw.rounded_rectangle((90, 265, 810, 810), radius=28, fill=(245, 247, 250))
+
+    title_font = ImageFont.load_default()
+    body_font = ImageFont.load_default()
+    small_font = ImageFont.load_default()
+
+    draw.text((120, 120), cname.upper(), fill=(35, 35, 35), font=title_font)
+    draw.text((120, 155), f"{cid}-{item_index}", fill=(70, 70, 70), font=body_font)
+
+    name_lines = text_wrap(draw, name, title_font, 620)
+    y = 350
+    for line in name_lines[:5]:
+        bbox = draw.textbbox((0, 0), line, font=title_font)
+        width = bbox[2] - bbox[0]
+        draw.text(((900 - width) / 2, y), line, fill=(20, 20, 20), font=title_font)
+        y += 40
+
+    draw.text((190, 650), "LOVEC POKLADU", fill=(60, 60, 60), font=body_font)
+    draw.text((190, 690), "DOCASNY LOKALNI OBRAZEK", fill=(90, 90, 90), font=small_font)
+    draw.text((190, 730), reason[:42].upper(), fill=(110, 110, 110), font=small_font)
+
+    draw.rounded_rectangle((120, 325, 220, 425), radius=18, fill=bg2)
+    draw.ellipse((145, 350, 195, 400), outline=(255, 255, 255), width=4)
+    draw.line((160, 385, 182, 360), fill=(255, 255, 255), width=4)
+
+    image.save(target, "JPEG", quality=85, optimize=True, progressive=True)
+    existing[relative] = {
+        "file": relative,
+        "item": name,
+        "collection": cname,
+        "provider": "Generated placeholder",
+        "license": "Local placeholder",
+        "license_url": "",
+        "artist": "GitHub Actions",
+        "attribution_required": "false",
+        "note": reason,
+    }
+    print("PLACEHOLDER:", name, target.stat().st_size, "bytes", flush=True)
+    return True
 
 existing = {}
 if manifest_path.exists():
@@ -165,30 +242,33 @@ if manifest_path.exists():
         existing = {}
 
 saved = 0
+placeholder_count = 0
 missing = []
 for cid, item_index, name, cname in collections:
     filename = f"{cid}-{item_index}.jpg"
-    relative = f"items/{filename}"
+    relative = fitems/{filename}"
     target = out / filename
-    # Reject a known false positive: "Miura" also names a beach in Japan.
-    # A Lamborghini Miura photo must have automotive context in its Commons title.
     prior = existing.get(relative, {})
     prior_title = prior.get("commons_title", "").casefold()
+    prior_provider = (prior.get("provider") or "").casefold()
     force_refresh = (cid == "lamborghini" and item_index == 1 and
                      any(term in prior_title for term in ("beach", "neighborhood")))
     if force_refresh:
         target.unlink(missing_ok=True)
         existing.pop(relative, None)
         print("REJECTED OLD FALSE MATCH:", name, prior.get("commons_title", ""))
-    if target.exists() and target.stat().st_size > 1500 and not force_refresh:
+    has_placeholder = prior_provider == "generated placeholder"
+    if target.exists() and target.stat().st_size > 1500 and not force_refresh and not has_placeholder:
         if relative not in existing:
-            existing[relative] = {"file": relative, "item": name, "collection": cname,
-                                  "note": "Existing local image; original attribution needs verification."}
+            existing[relative] = {
+                "file": relative,
+                "item": name,
+                "collection": cname,
+                "note": "Existing local image; original attribution needs verification."
+            }
         continue
 
     chosen = None
-    # Openverse is the primary provider; Commons remains the fallback.
-    # Require the full item name in the candidate title to avoid unrelated images.
     try:
         results = openverse_api(name).get("results", [])
         candidates = []
@@ -197,9 +277,7 @@ for cid, item_index, name, cname in collections:
             score = rank_candidate(title, name)
             image_url = result.get("url")
             license_name = (result.get("license") or "").casefold()
-            if score >= 0 and image_url and license_name in {
-                "by", "by-sa", "cc0", "pdm"
-            }:
+            if score >= 0 and image_url and license_name in {"by", "by-sa", "cc0", "pdm"}:
                 ext = (result.get("filetype") or "").lower()
                 mime = "image/png" if ext == "png" else "image/webp" if ext == "webp" else "image/jpeg"
                 metadata = {
@@ -223,7 +301,6 @@ for cid, item_index, name, cname in collections:
     except Exception as error:
         print("OPENVERSE SEARCH ERROR:", name, repr(error), flush=True)
 
-    # Wikimedia Commons fallback; avoid it when Openverse has a verified match.
     aliases = {
         "lamborghini-1": [("Lamborghini Miura", "Lamborghini Miura")],
         "lamborghini-4": [("Lamborghini Murcielago", "Lamborghini Murcielago"),
@@ -262,7 +339,9 @@ for cid, item_index, name, cname in collections:
                 print("COMMONS SEARCH ERROR:", name, repr(error))
     if not chosen:
         missing.append(name)
-        print("NO VERIFIED TITLE MATCH:", name)
+        if make_placeholder(target, relative, cid, item_index, name, cname, "No verified source photo found"):
+            placeholder_count += 1
+            save_manifest()
         continue
 
     score, page, info, url = chosen
@@ -280,15 +359,20 @@ for cid, item_index, name, cname in collections:
         if not license_name:
             target.unlink(missing_ok=True)
             missing.append(name)
-            print("SKIPPED WITHOUT LICENSE:", name)
+            if make_placeholder(target, relative, cid, item_index, name, cname, "Source photo had no usable license"):
+                placeholder_count += 1
+                save_manifest()
             continue
         existing[relative] = {
-            "file": relative, "item": name, "collection": cname,
+            "file": relative,
+            "item": name,
+            "collection": cname,
             "commons_title": page.get("title", ""),
             "source_page": page.get("source_page") or ("https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", "").replace(" ", "_"))),
             "provider": "Openverse" if page.get("source_page") else "Wikimedia Commons",
             "artist": clean(metadata.get("Artist", {}).get("value", "")),
-            "license": license_name, "license_url": license_url,
+            "license": license_name,
+            "license_url": license_url,
             "attribution_required": clean(metadata.get("AttributionRequired", {}).get("value", ""))
         }
         saved += 1
@@ -301,10 +385,15 @@ for cid, item_index, name, cname in collections:
         target.unlink(missing_ok=True)
         missing.append(name)
         print("DOWNLOAD ERROR:", name, repr(error))
+        if make_placeholder(target, relative, cid, item_index, name, cname, "Download failed, placeholder generated"):
+            placeholder_count += 1
         save_manifest()
 
 save_manifest()
-print(f"Catalog items: {len(collections)}; new photos: {saved}; existing/manifest records: {len(existing)}; without verified photo: {len(missing)}")
+print(
+    f"Catalog items: {len(collections)}; new photos: {saved}; placeholders: {placeholder_count}; "
+    f"manifest records: {len(existing)}; unresolved verified photos: {len(missing)}"
+)
 print("LOCAL PHOTO FILES:", len([p for p in out.glob("*.jpg") if p.is_file()]))
 if missing:
-    print("Items needing manual photo selection:", " | ".join(missing))
+    print("Items using placeholders:", " | ".join(missing))

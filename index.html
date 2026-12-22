@@ -213,7 +213,7 @@ function loadCatalogPhoto(item,img,fallback){
   const pages=Object.values(infoData.query?.pages||{});
   const usable=pages.map(page=>page.imageinfo?.[0]).filter(info=>info&&/^image\/(jpeg|png|webp)$/i.test(info.mime||'')&&(info.thumburl||info.url));
   if(!usable.length)throw new Error('No usable Commons images');
-  const tokens=String(item.name||'').toLocaleLowerCase().split(/[^a-z0-9á-ž]+/i).filter(word=>word.length>3);
+  const tokens=String(item.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(word=>word.length>3);
   const ranked=usable.map((info,index)=>({info,index,score:tokens.reduce((n,word)=>n+(String(info.descriptionurl||'').toLocaleLowerCase().includes(word)?2:0),0)})).sort((x,y)=>y.score-x.score||x.index-y.index);
   return ranked[0].info.thumburl||ranked[0].info.url;
  };

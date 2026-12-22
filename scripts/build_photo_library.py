@@ -71,23 +71,25 @@ def clean(value):
 class RateLimitExhausted(RuntimeError):
     """Stop the batch cleanly so the next run can resume from saved files."""
 
-last_commons_request = 0.0
+last_request_by_host = {}
 
 def commons_open(request, timeout):
-    global last_commons_request
-    delay = 2.0 - (time.monotonic() - last_commons_request)
+    host = urllib.parse.urlparse(request.full_url).netloc.casefold()
+    min_gap = 2.0 if host.endswith("wikimedia.org") else 0.25
+    last_request = last_request_by_host.get(host, 0.0)
+    delay = min_gap - (time.monotonic() - last_request)
     if delay > 0:
         time.sleep(delay)
-    for attempt in range(6):
+    for attempt in range(3):
         try:
             response = urllib.request.urlopen(request, timeout=timeout)
-            last_commons_request = time.monotonic()
+            last_request_by_host[host] = time.monotonic()
             return response
         except urllib.error.HTTPError as error:
             last_commons_request = time.monotonic()
             if error.code not in (429, 500, 502, 503, 504):
                 raise
-            if attempt == 5:
+            if attempt == 2:
                 raise RateLimitExhausted(
                     f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
                 ) from error
@@ -105,8 +107,8 @@ def commons_open(request, timeout):
                     except (TypeError, ValueError, OverflowError):
                         wait = None
             if wait is None:
-                wait = min(900, 60 * (2 ** attempt))
-            wait = min(max(wait, 5), 900)
+                wait = min(120, 30 * (2 ** attempt))
+            wait = min(max(wait, 5), 120)
             print(f"WIKIMEDIA HTTP {error.code}; retry {attempt + 1}/5 after {int(wait)} seconds.", flush=True)
             time.sleep(wait)
     raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")

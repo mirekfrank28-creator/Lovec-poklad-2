@@ -182,68 +182,6 @@ def text_wrap(draw, text, font, max_width):
     lines.append(current)
     return lines
 
-def pick_colors(cid, item_index):
-    palette = [
-        ((21, 24, 31), (70, 95, 140)),
-        ((36, 26, 24), (132, 72, 48)),
-        ((18, 35, 33), (48, 126, 107)),
-        ((35, 19, 44), (112, 64, 160)),
-        ((32, 33, 19), (153, 120, 51)),
-        ((22, 31, 46), (53, 119, 214)),
-    ]
-    seed = sum(ord(c) for c in cid) + item_index
-    return palette[seed % len(palette)]
-
-def make_placeholder(target, relative, cid, item_index, name, cname, reason):
-    bg1, bg2 = pick_colors(cid, item_index)
-    image = Image.new("RGB", (900, 900), bg1)
-    draw = ImageDraw.Draw(image)
-    for y in range(900):
-        blend = y / 899
-        color = tuple(int(bg1[i] * (1 - blend) + bg2[i] * blend) for i in range(3))
-        draw.line((0, y, 900, y), fill=color)
-    draw.rounded_rectangle((55, 55, 845, 845), radius=38, outline=(255, 255, 255), width=4)
-    draw.rounded_rectangle((90, 90, 810, 230), radius=28, fill=(255, 255, 255))
-    draw.rounded_rectangle((90, 265, 810, 810), radius=28, fill=(245, 247, 250))
-
-    title_font = ImageFont.load_default()
-    body_font = ImageFont.load_default()
-    small_font = ImageFont.load_default()
-
-    draw.text((120, 120), cname.upper(), fill=(35, 35, 35), font=title_font)
-    draw.text((120, 155), f"{cid}-{item_index}", fill=(70, 70, 70), font=body_font)
-
-    name_lines = text_wrap(draw, name, title_font, 620)
-    y = 350
-    for line in name_lines[:5]:
-        bbox = draw.textbbox((0, 0), line, font=title_font)
-        width = bbox[2] - bbox[0]
-        draw.text(((900 - width) / 2, y), line, fill=(20, 20, 20), font=title_font)
-        y += 40
-
-    draw.text((190, 650), "LOVEC POKLADU", fill=(60, 60, 60), font=body_font)
-    draw.text((190, 690), "DOCASNY LOKALNI OBRAZEK", fill=(90, 90, 90), font=small_font)
-    draw.text((190, 730), reason[:42].upper(), fill=(110, 110, 110), font=small_font)
-
-    draw.rounded_rectangle((120, 325, 220, 425), radius=18, fill=bg2)
-    draw.ellipse((145, 350, 195, 400), outline=(255, 255, 255), width=4)
-    draw.line((160, 385, 182, 360), fill=(255, 255, 255), width=4)
-
-    image.save(target, "JPEG", quality=85, optimize=True, progressive=True)
-    existing[relative] = {
-        "file": relative,
-        "item": name,
-        "collection": cname,
-        "provider": "Generated placeholder",
-        "license": "Local placeholder",
-        "license_url": "",
-        "artist": "GitHub Actions",
-        "attribution_required": "false",
-        "note": reason,
-    }
-    print("PLACEHOLDER:", name, target.stat().st_size, "bytes", flush=True)
-    return True
-
 existing = {}
 if manifest_path.exists():
     try:
@@ -252,7 +190,6 @@ if manifest_path.exists():
         existing = {}
 
 saved = 0
-placeholder_count = 0
 missing = []
 for cid, item_index, name, cname in collections:
     filename = f"{cid}-{item_index}.jpg"
@@ -395,9 +332,7 @@ for cid, item_index, name, cname in collections:
         if not license_name:
             target.unlink(missing_ok=True)
             missing.append(name)
-            if make_placeholder(target, relative, cid, item_index, name, cname, "Source photo had no usable license"):
-                placeholder_count += 1
-                save_manifest()
+            print("REJECTED: source photo has no usable license:", name, flush=True)
             continue
         existing[relative] = {
             "file": relative,
@@ -425,8 +360,8 @@ for cid, item_index, name, cname in collections:
 
 save_manifest()
 print(
-    f"Catalog items: {len(collections)}; new photos: {saved}; placeholders: {placeholder_count}; "
-    f"manifest records: {len(existing)}; unresolved verified photos: {len(missing)}"
+    f"Catalog items: {len(collections)}; new photos: {saved}; "
+    f"manifest records: {len(existing)}; missing photos: {len(missing)}"
 )
 print("LOCAL PHOTO FILES:", len([p for p in out.glob("*.jpg") if p.is_file()]))
 if missing:

@@ -1537,5 +1537,17 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/birds-6.jpg",
+    "item": "Orel mořský",
+    "collection": "Ptáci",
+    "commons_title": "White-tailed Eagle",
+    "source_page": "https://www.inaturalist.org/observations/421256739",
+    "provider": "iNaturalist",
+    "artist": "(c) Валерия Ковалева, some rights reserved (CC BY)",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution_required": "true"
   }
 ]

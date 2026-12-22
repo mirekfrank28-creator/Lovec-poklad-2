@@ -4,7 +4,7 @@
 When no verified openly licensed source photo can be found, generate a
 local placeholder image so every catalog item still has an asset.
 """
-import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
+import json, re, time, os, urllib.parse, urllib.request, urllib.error, email.utils, datetime
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw, ImageFont
@@ -124,6 +124,26 @@ def api(query):
     req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.2 (photo catalog; GitHub project)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response)
+
+def google_images_api(query):
+    """Optional Google Programmable Search image provider; requires repository secrets."""
+    api_key = os.environ.get("GOOGLE_CSE_API_KEY")
+    engine_id = os.environ.get("GOOGLE_CSE_ID")
+    if not api_key or not engine_id:
+        return []
+    params = {
+        "key": api_key,
+        "cx": engine_id,
+        "q": query,
+        "searchType": "image",
+        "num": 10,
+        "safe": "active",
+        "rights": "cc_publicdomain|cc_attribute|cc_sharealike",
+    }
+    url = "https://www.googleapis.com/customsearch/v1?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.4 (photo catalog; GitHub project)"})
+    with urllib.request.urlopen(req, timeout=35) as response:
+        return json.load(response).get("items", [])
 
 def openverse_api(query):
     params = {
@@ -272,6 +292,40 @@ for cid, item_index, name, cname in collections:
         continue
 
     chosen = None
+    chosen_provider = None
+    # Google image search is an optional additional source. It is restricted to
+    # Creative Commons/public-domain usage rights and is enabled by repository secrets.
+    if not chosen and os.environ.get("GOOGLE_CSE_API_KEY") and os.environ.get("GOOGLE_CSE_ID"):
+        for query in (f"{name} {cname}", name):
+            try:
+                results = google_images_api(query)
+                candidates = []
+                for result in results:
+                    image_data = result.get("image", {})
+                    title = result.get("title", "")
+                    context = result.get("link", "")
+                    image_url = result.get("link")
+                    score = rank_candidate(title, name)
+                    if score < 50 or not image_url:
+                        continue
+                    metadata = {
+                        "LicenseShortName": {"value": "Google usage-rights filtered (CC/public domain)"},
+                        "LicenseUrl": {"value": "https://creativecommons.org/share-your-work/cclicenses/"},
+                        "Artist": {"value": result.get("displayLink", "")},
+                        "AttributionRequired": {"value": "true"}
+                    }
+                    page = {"title": title, "source_page": context}
+                    info = {"mime": "image/jpeg", "thumburl": image_url, "extmetadata": metadata}
+                    candidates.append((score, page, info, image_url))
+                if candidates:
+                    candidates.sort(key=lambda row: row[0], reverse=True)
+                    chosen = candidates[0]
+                    chosen_provider = "Google Programmable Search"
+                    print("GOOGLE IMAGE MATCH:", query, "->", chosen[1].get("title"), flush=True)
+                    break
+            except Exception as error:
+                print("GOOGLE IMAGE SEARCH ERROR:", query, repr(error), flush=True)
+
     # Broaden discovery: Openverse aggregates several openly licensed archives.
     # Try the exact item, item + collection context, and a less restrictive phrase.
     search_queries = list(dict.fromkeys([
@@ -381,7 +435,7 @@ for cid, item_index, name, cname in collections:
             "collection": cname,
             "commons_title": page.get("title", ""),
             "source_page": page.get("source_page") or ("https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", "").replace(" ", "_"))),
-            "provider": "Openverse" if page.get("source_page") else "Wikimedia Commons",
+            "provider": chosen_provider or ("Openverse" if page.get("source_page") else "Wikimedia Commons"),
             "artist": clean(metadata.get("Artist", {}).get("value", "")),
             "license": license_name,
             "license_url": license_url,

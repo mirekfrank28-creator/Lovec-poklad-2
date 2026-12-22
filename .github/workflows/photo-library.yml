@@ -12,9 +12,10 @@ permissions:
   contents: write
 concurrency:
   group: photo-library
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   photos:
+    if: false # Temporarily disabled at user request; prevents a replacement run.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

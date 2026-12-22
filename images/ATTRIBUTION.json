@@ -1141,5 +1141,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-3.jpg",
+    "item": "Vydra říční",
+    "collection": "Volně žijící savci",
+    "commons_title": "Vydra říční",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=20675479",
+    "provider": "Openverse",
+    "artist": "ZO CSOP Vlasim",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
   }
 ]

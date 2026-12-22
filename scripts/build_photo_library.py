@@ -39,12 +39,30 @@ drop_rate_by_collection = {
     cid: (missing_by_collection[cid] / total) if total else 0
     for cid, total in collection_sizes.items()
 }
-collections.sort(key=lambda item: (-drop_rate_by_collection[item[0]], item[0], item[1]))
-print("PHOTO GAP PRIORITY (% missing):", " | ".join(
-    f"{cid}: {drop_rate_by_collection[cid]:.1%} missing "
-    f"({missing_by_collection[cid]}/{collection_sizes[cid]})"
-    for cid in sorted(drop_rate_by_collection, key=lambda key: (-drop_rate_by_collection[key], key))
-))
+# Build a strict category queue: all items from the highest-drop category
+# are processed first, then all items from the next category, and so on.
+ordered_collection_ids = sorted(
+    collection_sizes,
+    key=lambda cid: (-drop_rate_by_collection[cid], cid)
+)
+collections_by_id = {
+    cid: sorted(
+        [item for item in collections if item[0] == cid],
+        key=lambda item: item[1]
+    )
+    for cid in ordered_collection_ids
+}
+collections = [
+    item
+    for cid in ordered_collection_ids
+    for item in collections_by_id[cid]
+]
+print("CATEGORY DOWNLOAD ORDER (% missing, highest first):")
+for position, cid in enumerate(ordered_collection_ids, 1):
+    print(
+        f"{position}. {cid}: {drop_rate_by_collection[cid]:.1%} missing "
+        f"({missing_by_collection[cid]}/{collection_sizes[cid]} items)"
+    )
 
 def clean(value):
     value = re.sub(r"<[^>]+>", "", value or "")

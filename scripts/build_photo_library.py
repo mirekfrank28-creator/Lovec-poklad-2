@@ -76,6 +76,8 @@ for cid, item_index, name, cname in collections:
     aliases = {
         "stamps-8": [("Olympic postage stamp", "olympic postage stamp"),
                      ("Olympic Games stamp", "olympic games stamp")],
+        # Album titles are rarely written in full in Commons file names.
+        "vinyl-4": [("David Bowie Ziggy Stardust album cover", "Ziggy Stardust")],
     }
     search_terms = [(f'"{name}"', name), (f'"{name}" {cname}', name)]
     search_terms.extend(aliases.get(f"{cid}-{item_index}", []))

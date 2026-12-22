@@ -13,9 +13,9 @@ out.mkdir(parents=True,exist_ok=True)
 collections=[]
 for match in re.finditer(r'\{\s*id\s*:\s*"([^"]+)"\s*,\s*name\s*:\s*"([^"]+)"\s*,\s*items\s*:\s*\[(.*?)\]\s*\}',source,re.S):
     cid,cname,body=match.groups()
-    for item_index,(name,rarity,xp) in enumerate(re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]',body):
-        name=bytes(name,"utf-8").decode("unicode_escape")
-        collections.append((cid,name,cname))
+    for item_index,(name,rarity,xp) in enumerate(re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]',body,re.S),1):
+
+        collections.append((cid,item_index,name,cname))
 manifest=[]
 def api(query):
     params={"action":"query","generator":"search","gsrsearch":query,"gsrnamespace":6,"gsrlimit":18,

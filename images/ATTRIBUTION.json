@@ -1069,5 +1069,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/instruments-1.jpg",
+    "item": "Stradivariho housle",
+    "collection": "Hudební nástroje",
+    "commons_title": "Stradivarius violin front",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=1052941",
+    "provider": "Openverse",
+    "artist": "User:Husky",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/2.5/",
+    "attribution_required": "true"
   }
 ]

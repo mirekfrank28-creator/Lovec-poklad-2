@@ -200,7 +200,7 @@ def met_search(query):
     return results
 
 def gbif_search(query):
-    params = {"scientificName": query, "mediaType": "StillImage", "limit": 25}
+    params = {"q": query, "mediaType": "StillImage", "limit": 25}
     url = "https://api.gbif.org/v1/occurrence/search?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuBot/1.1"})
     with commons_open(req, timeout=35) as response:
@@ -210,7 +210,15 @@ def gbif_search(query):
         for media in record.get("media", []) or []:
             image_url = media.get("identifier")
             license_url = str(media.get("license") or record.get("license") or "")
-            license_key = license_url.rstrip("/").split("/")[-1].casefold()
+            license_lower = license_url.casefold()
+            if "publicdomain/zero" in license_lower or license_lower == "cc0":
+                license_key = "cc0"
+            elif "/licenses/by-sa/" in license_lower or license_lower.endswith("/by-sa"):
+                license_key = "by-sa"
+            elif "/licenses/by/" in license_lower or license_lower.endswith("/by"):
+                license_key = "by"
+            else:
+                license_key = ""
             if image_url and license_key in {"cc0", "by", "by-sa"}:
                 found.append({"title": media.get("title") or record.get("scientificName") or query,
                               "image": image_url, "source_page": record.get("references") or record.get("occurrenceID") or "",
@@ -234,7 +242,7 @@ def inaturalist_search(query):
                 image_url = re.sub(r"/(square|small|thumb|medium)\\.", "/large.", image_url)
                 found.append({"title": title, "image": image_url, "source_page": record.get("uri") or "",
                               "license": license_key,
-                              "license_url": "https://creativecommons.org/licenses/" + license_key.replace("cc-", "") + "/4.0/",
+                              "license_url": ("https://creativecommons.org/publicdomain/zero/1.0/" if license_key == "cc0" else "https://creativecommons.org/licenses/" + license_key.replace("cc-", "") + "/4.0/"),
                               "artist": photo.get("attribution") or ""})
     return found
 

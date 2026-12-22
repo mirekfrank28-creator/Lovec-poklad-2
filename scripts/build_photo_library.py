@@ -127,7 +127,7 @@ def api(query):
 
 def openverse_api(query):
     params = {
-        "q": query, "page": 1, "page_size": 50,
+        "q": query, "page": 1, "page_size": 20,
         "license": "by,by-sa,cc0,pdm", "mature": "false"
     }
     url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
@@ -142,7 +142,7 @@ def save_manifest():
     )
 
 def tokens(value):
-    return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2]
+    return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
 
 def rank_candidate(title, name):
     # Deliberately permissive: accept a single meaningful word match so that
@@ -155,7 +155,14 @@ def rank_candidate(title, name):
     matched = sum(word in title_tokens for word in wanted)
     if matched == 0:
         return -1
+    # Numbers and short model/currency tokens are identity-critical. Never
+    # accept a candidate that drops them (e.g. 2 Kč matching 1,000,000,000 Kč).
+    critical = [word for word in wanted if word.isdigit() or word in {"kč", "km", "gb", "mb"}]
+    if any(word not in title_tokens for word in critical):
+        return -1
     coverage = matched / len(wanted)
+    if len(wanted) > 1 and coverage < 0.67:
+        return -1
     normalized_title = " " + " ".join(tokens((title or "").replace("_", " "))) + " "
     phrase = " " + " ".join(wanted) + " "
     return int(coverage * 100) + (35 if phrase in normalized_title else 0) + matched

@@ -166,6 +166,58 @@ def save_manifest():
 def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2 or w.isdigit() or w in {"kč", "km", "gb", "mb", "tv", "pc"}]
 
+SEARCH_ALIASES = {
+    "coins-1": ["Czech 1 koruna coin", "Czech one-koruna coin"],
+    "coins-2": ["Czech 2 koruna coin", "Czech two-koruna coin"],
+    "coins-3": ["Czech 5 koruna coin", "Czech five-koruna coin", "Czech Republic 5 koruna coin"],
+    "coins-4": ["Czechoslovak 1 koruna coin", "Czechoslovakia 1 koruna coin"],
+    "coins-5": ["Austro-Hungarian krone coin"],
+    "coins-6": ["American Morgan silver dollar coin"],
+    "coins-7": ["British gold sovereign coin"],
+    "coins-8": ["ancient Roman denarius coin"],
+    "coins-9": ["Maria Theresa thaler coin"],
+    "coins-10": ["South African Krugerrand gold coin"],
+    "stamps-1": ["Czechoslovakia Hradcany 1918 postage stamp"],
+    "stamps-4": ["Czech postage stamp with president"],
+    "stamps-5": ["Austria-Hungary imperial postage stamp"],
+    "stamps-6": ["United Nations postage stamp"],
+    "stamps-7": ["steam locomotive postage stamp"],
+    "stamps-8": ["Olympic Games postage stamp"],
+    "stamps-9": ["butterfly postage stamp"],
+    "stamps-10": ["Czech landmark postage stamp"],
+    "mammals-1": ["European hedgehog"],
+    "mammals-2": ["red fox"],
+    "mammals-3": ["Eurasian otter"],
+    "mammals-4": ["Eurasian lynx"],
+    "mammals-5": ["gray wolf"],
+    "mammals-6": ["brown bear"],
+    "birds-1": ["great tit bird"],
+    "birds-2": ["common blackbird"],
+    "birds-3": ["white stork"],
+    "dogs-1": ["Bohemian Wirehaired Pointing Griffon Czech Fousek"],
+    "dogs-2": ["Cesky Terrier Czech Terrier"],
+    "cats-1": ["British Shorthair cat"],
+    "cats-2": ["Maine Coon cat"],
+    "cats-4": ["Siamese cat"],
+    "trains-1": ["Czech steam locomotive class 434.2"],
+    "trains-2": ["Czech locomotive class 475.1 Slechtična"],
+    "trains-3": ["Czech locomotive class 498.0 Albatros"],
+    "trains-6": ["Czech Railways class 680 Pendolino"],
+    "trains-7": ["Czech electric locomotive class 363"],
+    "ships-8": ["Czech sailing ship La Grace"],
+    "instruments-1": ["Stradivarius violin"],
+    "instruments-4": ["Steinway concert grand piano"],
+    "instruments-5": ["Czech violin"],
+    "instruments-6": ["Yamaha saxophone"],
+    "technology-8": ["Rubik's Cube"],
+    "technology-10": ["first Apple iPhone"],
+    "technology-12": ["LEGO astronaut minifigure"],
+    "actors-11": ["Jiří Menzel portrait"],
+};
+function best_score(title, name, aliases = []) {
+    return Math.max(rank_candidate(title, name), ...aliases.map(alias => rank_candidate(title, alias)));
+}
+
 def rank_candidate(title, name):
     # Deliberately permissive: accept a single meaningful word match so that
     # alternate model names and loosely titled archive photos can be reviewed
@@ -242,9 +294,12 @@ for cid, item_index, name, cname in collections:
     chosen_provider = None
     # Broaden discovery: Openverse aggregates several openly licensed archives.
     # Try the exact item, item + collection context, and a less restrictive phrase.
+    english_aliases = SEARCH_ALIASES.get(f"{cid}-{item_index}", [])
     search_queries = list(dict.fromkeys([
         name,
+        *english_aliases,
         f"{name} {cname}",
+        *[f"{alias} photo" for alias in english_aliases],
         f"{name} photo",
         f"{name} image",
         " ".join(tokens(name)),
@@ -256,7 +311,7 @@ for cid, item_index, name, cname in collections:
             for result in results:
                 title = result.get("title", "")
                 searchable_text = " ".join([title, result.get("description", "") or "", " ".join(str(tag.get("name", "")) for tag in (result.get("tags") or []) if isinstance(tag, dict))])
-                score = rank_candidate(searchable_text, name)
+                score = best_score(searchable_text, name, english_aliases)
                 image_url = result.get("url")
                 license_name = (result.get("license") or "").casefold()
                 if score >= 0 and image_url and license_name in {"by", "by-sa", "cc0", "pdm"}:
@@ -297,7 +352,7 @@ for cid, item_index, name, cname in collections:
     # Additional public archives with no registration or API key:
     # Library of Congress (public catalog endpoint) and The Met Open Access.
     if not chosen:
-        for query in (name, f"{name} {cname}"):
+        for query in (name, *english_aliases, f"{name} {cname}"):
             try:
                 records = loc_search(query)
                 candidates = []
@@ -308,7 +363,7 @@ for cid, item_index, name, cname in collections:
                         resources = record.get("resources") or []
                         if resources:
                             image_url = resources[0].get("image")
-                    score = rank_candidate(title, name)
+                    score = best_score(title, name, english_aliases)
                     if score >= 1 and image_url:
                         rights = str(record.get("rights", "") or record.get("description", ""))
                         page = {"title": title, "source_page": record.get("id", "")}
@@ -336,7 +391,7 @@ for cid, item_index, name, cname in collections:
                 candidates = []
                 for obj in records:
                     title = obj.get("title", "")
-                    score = rank_candidate(title, name)
+                    score = best_score(title, name, english_aliases)
                     if score >= 1:
                         page = {"title": title, "source_page": obj.get("objectURL", "")}
                         metadata = {
@@ -369,7 +424,7 @@ for cid, item_index, name, cname in collections:
         "vinyl-4": [("David Bowie Ziggy Stardust album cover", "Ziggy Stardust")],
     }
     if not chosen:
-        search_terms = [(name, name), (f"{name} {cname}", name)]
+        search_terms = [(name, name), *[(alias, alias) for alias in english_aliases], (f"{name} {cname}", name)]
         search_terms.extend(aliases.get(f"{cid}-{item_index}", []))
         for query, match_name in search_terms:
             try:

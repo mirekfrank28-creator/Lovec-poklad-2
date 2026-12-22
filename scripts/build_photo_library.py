@@ -1,75 +1,137 @@
 #!/usr/bin/env python3
-"""Build a local, licensed photo library for every Lovec pokladu catalog item."""
-import json, os, re, time, urllib.parse, urllib.request
+"""Build a conservative, locally hosted and licensed photo library."""
+import json, re, time, urllib.parse, urllib.request
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps
 
-ROOT=Path(__file__).resolve().parents[1]
-source=(ROOT/"items.js").read_text(encoding="utf-8")
-out=ROOT/"images"/"items"
-out.mkdir(parents=True,exist_ok=True)
-# Parse catalog collection blocks and their [name, rarity, xp] entries.
-collections=[]
-for match in re.finditer(r'\{\s*id\s*:\s*"([^"]+)"\s*,\s*name\s*:\s*"([^"]+)"\s*,\s*items\s*:\s*\[(.*?)\]\s*\}',source,re.S):
-    cid,cname,body=match.groups()
-    for item_index,(name,rarity,xp) in enumerate(re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]',body,re.S),1):
+ROOT = Path(__file__).resolve().parents[1]
+source = (ROOT / "items.js").read_text(encoding="utf-8")
+out = ROOT / "images" / "items"
+out.mkdir(parents=True, exist_ok=True)
+manifest_path = ROOT / "images" / "ATTRIBUTION.json"
 
-        collections.append((cid,item_index,name,cname))
-manifest=[]
+collections = []
+pattern = r'\{\s*id\s*:\s*"([^"]+)"\s*,\s*name\s*:\s*"([^"]+)"\s*,\s*items\s*:\s*\[(.*?)\]\s*\}'
+for match in re.finditer(pattern, source, re.S):
+    cid, cname, body = match.groups()
+    for item_index, (name, rarity, xp) in enumerate(
+        re.findall(r'\["((?:\\.|[^"])*)","(common|rare|epic|legendary)",(\d+)\]', body), 1
+    ):
+        collections.append((cid, item_index, name, cname))
+
+def clean(value):
+    value = re.sub(r"<[^>]+>", "", value or "")
+    return re.sub(r"\s+", " ", value).strip()
+
 def api(query):
-    params={"action":"query","generator":"search","gsrsearch":query,"gsrnamespace":6,"gsrlimit":18,
-            "prop":"imageinfo","iiprop":"url|mime|extmetadata","iiurlwidth":900,"format":"json"}
-    url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)
-    req=urllib.request.Request(url,headers={"User-Agent":"LovecPokladu/1.0 (photo catalog; contact via GitHub repository)"})
-    with urllib.request.urlopen(req,timeout=30) as r: return json.load(r)
-def score(title,name):
-    t=title.lower().replace("_"," ")
-    words=[w for w in re.findall(r"[\wÀ-ž]+",name.lower()) if len(w)>2]
-    return (5 if name.lower() in t else 0)+sum(1 for w in words if w in t)
-for n,(cid,item_index,name,cname) in enumerate(collections,1):
-    filename=cid+"-"+str(item_index)+".jpg"
-    target=out/filename
-    if target.exists() and target.stat().st_size>1500: continue
-    queries=[f'"{name}"',name]
-    chosen=None
+    params = {
+        "action": "query", "generator": "search", "gsrsearch": query,
+        "gsrnamespace": 6, "gsrlimit": 30, "prop": "imageinfo",
+        "iiprop": "url|mime|extmetadata", "iiurlwidth": 900, "format": "json"
+    }
+    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.1 (photo catalog; GitHub project)"})
+    with urllib.request.urlopen(req, timeout=35) as response:
+        return json.load(response)
+
+def tokens(value):
+    return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2]
+
+def rank_candidate(title, name):
+    title_tokens = set(tokens(title.replace("_", " ")))
+    wanted = tokens(name)
+    if not wanted:
+        return -1
+    matched = sum(word in title_tokens for word in wanted)
+    # Reject partial matches: every meaningful name token must occur in the file title.
+    if matched != len(wanted):
+        return -1
+    normalized_title = " " + " ".join(tokens(title.replace("_", " "))) + " "
+    phrase = " " + " ".join(wanted) + " "
+    return 100 + (40 if phrase in normalized_title else 0) + len(wanted)
+
+existing = {}
+if manifest_path.exists():
+    try:
+        existing = {entry.get("file"): entry for entry in json.loads(manifest_path.read_text(encoding="utf-8"))}
+    except Exception:
+        existing = {}
+
+saved = 0
+missing = []
+for cid, item_index, name, cname in collections:
+    filename = f"{cid}-{item_index}.jpg"
+    relative = f"items/{filename}"
+    target = out / filename
+    if target.exists() and target.stat().st_size > 1500:
+        if relative not in existing:
+            existing[relative] = {"file": relative, "item": name, "collection": cname,
+                                  "note": "Existing local image; original attribution needs verification."}
+        continue
+
+    chosen = None
+    queries = [f'"{name}"', f'"{name}" {cname}']
     for query in queries:
         try:
-            pages=api(query).get("query",{}).get("pages",{})
-            candidates=[]
-            for p in pages.values():
-                info=(p.get("imageinfo") or [{}])[0]
-                mime=info.get("mime","")
-                url=info.get("thumburl") or info.get("url")
-                if mime not in ("image/jpeg","image/png","image/webp") or not url: continue
-                candidates.append((score(p.get("title",""),name),p,info,url))
+            pages = api(query).get("query", {}).get("pages", {})
+            candidates = []
+            for page in pages.values():
+                info = (page.get("imageinfo") or [{}])[0]
+                mime = info.get("mime", "")
+                url = info.get("thumburl") or info.get("url")
+                if mime not in ("image/jpeg", "image/png", "image/webp") or not url:
+                    continue
+                score = rank_candidate(page.get("title", ""), name)
+                if score >= 0:
+                    candidates.append((score, page, info, url))
             if candidates:
-                candidates.sort(key=lambda x:x[0],reverse=True)
-                # Avoid attaching a plainly unrelated image to a collectible.
-                if candidates[0][0]>=1:
-                    chosen=candidates[0]; break
-        except Exception as e:
-            print("Search failed",name,repr(e))
-        time.sleep(.15)
+                candidates.sort(key=lambda row: row[0], reverse=True)
+                chosen = candidates[0]
+                break
+        except Exception as error:
+            print("SEARCH ERROR:", name, repr(error))
+        time.sleep(0.25)
+
     if not chosen:
-        print("NO MATCH:",name); continue
-    points,page,info,url=chosen
+        missing.append(name)
+        print("NO VERIFIED TITLE MATCH:", name)
+        continue
+
+    score, page, info, url = chosen
     try:
-        req=urllib.request.Request(url,headers={"User-Agent":"LovecPokladu/1.0"})
-        with urllib.request.urlopen(req,timeout=45) as r: raw=r.read()
-        im=Image.open(BytesIO(raw)).convert("RGB")
-        im.thumbnail((900,900),Image.Resampling.LANCZOS)
-        im.save(target,"JPEG",quality=82,optimize=True,progressive=True)
-        meta=info.get("extmetadata",{})
-        def val(key): return re.sub("<[^>]+>","",meta.get(key,{}).get("value","")).strip()
-        manifest.append({"file":"items/"+filename,"item":name,"collection":cname,
-          "commons_title":page.get("title",""),"source_page":"https://commons.wikimedia.org/wiki/"+urllib.parse.quote(page.get("title","").replace(" ","_")),
-          "artist":val("Artist"),"license":val("LicenseShortName"),"license_url":val("LicenseUrl"),
-          "attribution_required":val("AttributionRequired")})
-        print("SAVED",name,target.stat().st_size)
-    except Exception as e:
-        print("DOWNLOAD FAILED:",name,repr(e))
-    time.sleep(.2)
-(ROOT/"images").mkdir(exist_ok=True)
-(ROOT/"images"/"ATTRIBUTION.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
-print(f"Downloaded {len(manifest)} photos; catalog has {len(collections)} items.")
+        request = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.1"})
+        with urllib.request.urlopen(request, timeout=45) as response:
+            raw = response.read()
+        image = Image.open(BytesIO(raw))
+        image = ImageOps.exif_transpose(image).convert("RGB")
+        image.thumbnail((900, 900), Image.Resampling.LANCZOS)
+        image.save(target, "JPEG", quality=82, optimize=True, progressive=True)
+        metadata = info.get("extmetadata", {})
+        license_name = clean(metadata.get("LicenseShortName", {}).get("value", ""))
+        license_url = clean(metadata.get("LicenseUrl", {}).get("value", ""))
+        if not license_name:
+            target.unlink(missing_ok=True)
+            missing.append(name)
+            print("SKIPPED WITHOUT LICENSE:", name)
+            continue
+        existing[relative] = {
+            "file": relative, "item": name, "collection": cname,
+            "commons_title": page.get("title", ""),
+            "source_page": "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page.get("title", "").replace(" ", "_")),
+            "artist": clean(metadata.get("Artist", {}).get("value", "")),
+            "license": license_name, "license_url": license_url,
+            "attribution_required": clean(metadata.get("AttributionRequired", {}).get("value", ""))
+        }
+        saved += 1
+        print("SAVED:", name, target.stat().st_size, "bytes")
+    except Exception as error:
+        target.unlink(missing_ok=True)
+        missing.append(name)
+        print("DOWNLOAD ERROR:", name, repr(error))
+    time.sleep(0.25)
+
+manifest_path.write_text(json.dumps(list(existing.values()), ensure_ascii=False, indent=2), encoding="utf-8")
+print(f"Catalog items: {len(collections)}; new photos: {saved}; existing/manifest records: {len(existing)}; without verified photo: {len(missing)}")
+if missing:
+    print("Items needing manual photo selection:", " | ".join(missing))

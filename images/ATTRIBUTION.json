@@ -1585,5 +1585,17 @@
     "license": "CC0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "attribution_required": "false"
+  },
+  {
+    "file": "items/hockey-8.jpg",
+    "item": "David Pastrňák",
+    "collection": "Hokejové kartičky",
+    "commons_title": "File:David Pastrňák (2024).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ADavid_Pastr%C5%88%C3%A1k_%282024%29.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Jindřich Nosek (NoJin)",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "attribution_required": "true"
   }
 ]

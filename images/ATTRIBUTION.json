@@ -1681,5 +1681,17 @@
     "license": "CC BY 2.0",
     "license_url": "https://creativecommons.org/licenses/by/2.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/lamborghini-4.jpg",
+    "item": "Murciélago",
+    "collection": "Lamborghini",
+    "commons_title": "File:Lamborghini Murciélago, New York, USA.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ALamborghini_Murci%C3%A9lago%2C_New_York%2C_USA.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Damian Morys",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

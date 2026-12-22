@@ -364,7 +364,7 @@ function renderCollections(owned){
    row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardPreview(row)}});
   });
   const loadCollectionPhotos=details=>{details.querySelectorAll('.collection-thumb img').forEach(img=>{if(img.dataset.photoRequested)return;img.dataset.photoRequested='1';const item=LOVEC_CATALOG.collections.flatMap(c=>c.items).find(entry=>entry.id===img.dataset.itemId);if(item)loadCatalogPhoto(item,img,rewardArtwork(item))})};
-  results.querySelectorAll('details.collection-card').forEach(details=>{details.addEventListener('toggle',()=>{if(details.open)loadCollectionPhotos(details)});if(details.open)loadCollectionPhotos(details)});
+  results.querySelectorAll('details.collection-card').forEach(details=>{details.addEventListener('toggle',()=>{if(details.open)loadCollectionPhotos(details)});loadCollectionPhotos(details)});
  }
  [search,status,rarity,sort].forEach(el=>el.addEventListener(el===search?'input':'change',render));
  render();

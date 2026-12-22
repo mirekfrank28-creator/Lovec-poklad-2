@@ -227,7 +227,7 @@ function loadCatalogPhoto(item,img,fallback){
  };
  // Always prefer the bundled image. A stale remote cache must never override
  // a photo that is already part of the game release.
- const localUrl='./images/items/'+encodeURIComponent(item.id)+'.jpg?v=20261222-gretzky-fix';
+ const localUrl='./images/items/'+encodeURIComponent(item.id)+'.jpg?v=20261222-gretzky-live-2';
  img.onload=()=>{img.dataset.photoLoading='done';reveal()};
  img.onerror=async()=>{
   img.onload=null;img.onerror=null;

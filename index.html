@@ -242,13 +242,34 @@ function loadCatalogPhoto(item,img,fallback){
 }
 function catalogCardNumber(itemId){let n=0;for(const collection of LOVEC_CATALOG.collections){for(const entry of collection.items){n++;if(entry.id===itemId)return n}}return 0}
 const COLLECTION_PALETTE={
- ferrari:['#e85b55','#4c2025'],lamborghini:['#e7c34f','#4d3b13'],porsche:['#d8a85b','#49331b'],supercars:['#e4774f','#4b281e'],
- 'classic-cars':['#9eabb9','#303e4d'],motorcycles:['#df754c','#4a291f'],hockey:['#5da8e8','#193b5d'],football:['#63c98a','#194a36'],
- watches:['#d7c18b','#4b4025'],stamps:['#d38bba','#49283f'],coins:['#d9b45c','#4b3b19'],mammals:['#9cbb83','#31452b'],
- birds:['#72c4cf','#1d4650'],dogs:['#d59b72','#4c3021'],cats:['#bd9ce5','#3c2b54'],minerals:['#6ec7d4','#1d4650'],
- trains:['#a6aeb8','#343e49'],aircraft:['#83aee4','#233d5b'],ships:['#5da9bd','#1d4650'],sneakers:['#e68d9c','#4d2934'],
- cameras:['#b5b5b5','#373737'],instruments:['#d7a65b','#4a351b'],vinyl:['#bd9ce5','#3c2b54'],spacecraft:['#83aee4','#233d5b'],technology:['#73c4a4','#204638'],
- presidents:['#d2a66f','#49351f'],singers:['#df83a5','#4b2638'],actors:['#9da9d6','#303653']
+ "ferrari":['#e77e6e','#481f19'],
+ "lamborghini":['#84e7ae','#1c4f32'],
+ "porsche":['#c177df','#471e57'],
+ "supercars":['#e9ea80','#474819'],
+ "classic-cars":['#72c1e3','#1c404f'],
+ "motorcycles":['#e387ad','#571e35'],
+ "hockey":['#7ce76e','#1f4819'],
+ "football":['#9584e7','#251c4f'],
+ "watches":['#dfa777','#57391e'],
+ "stamps":['#80ead1','#19483d'],
+ "coins":['#e372dd','#4f1c4d'],
+ "mammals":['#c3e387','#43571e'],
+ "birds":['#6e9ae7','#192a48'],
+ "dogs":['#e7848b','#4f1c20'],
+ "cats":['#77df8d','#1e572b'],
+ "minerals":['#b680ea','#311948'],
+ "trains":['#e3cd72','#4f451c'],
+ "aircraft":['#87dae3','#1e5257'],
+ "ships":['#e76eb9','#481936'],
+ "sneakers":['#a3e784','#2c4f1c'],
+ "cameras":['#777adf','#1e2057'],
+ "instruments":['#ea9c80','#482519'],
+ "vinyl":['#72e3b1','#1c4f38'],
+ "spacecraft":['#d587e3','#4e1e57'],
+ "technology":['#d7e76e','#414819'],
+ "presidents":['#84bce7','#1c394f'],
+ "singers":['#df7794','#571e2e'],
+ "actors":['#80ea81','#19481a']
  };
 function showRewardCard(item){
  const rarityCatalog=(window.LOVEC_CATALOG&&window.LOVEC_CATALOG.rarity)||{};

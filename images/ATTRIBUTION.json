@@ -1117,5 +1117,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-1.jpg",
+    "item": "Ježek západní",
+    "collection": "Volně žijící savci",
+    "commons_title": "European Hedgehog area2",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=12310051",
+    "provider": "Openverse",
+    "artist": "Chermundy",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
   }
 ]

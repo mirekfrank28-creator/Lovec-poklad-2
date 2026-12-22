@@ -7,6 +7,21 @@ window.LOVEC_CATALOG = {
     legendary: { label: "Legendary" }
   },
   rarityWeights: { common: 65, rare: 25, epic: 9, legendary: 1 },
+  collectionBaseValuesUSD: {
+    ferrari:8,lamborghini:8,porsche:7,supercars:9,"classic-cars":2.5,
+    motorcycles:2,hockey:3,football:3,watches:12,stamps:1,coins:2,
+    mammals:1,birds:1,dogs:1,cats:1,minerals:2,trains:2,aircraft:3,
+    ships:2,sneakers:3,cameras:3,instruments:3,vinyl:2,spacecraft:4,
+    technology:3,presidents:2,singers:2,actors:2.5
+  },
+  rarityMultipliers: { common:1,rare:1.5,epic:2.5,legendary:4 },
+  collectionRarityMultipliers: {
+    stamps:{common:1,rare:10,epic:25,legendary:100},
+    dogs:{common:1,rare:1.25,epic:1.75,legendary:2.5},
+    cats:{common:1,rare:1.25,epic:1.75,legendary:2.5},
+    mammals:{common:1,rare:1.3,epic:1.8,legendary:2.5},
+    birds:{common:1,rare:1.3,epic:1.8,legendary:2.5}
+  },
   hexTreasureWeights: [60, 30, 10],
   collections: [
     { id:"ferrari", name:"Ferrari", items:[

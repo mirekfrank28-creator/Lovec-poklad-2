@@ -9,8 +9,8 @@ window.LOVEC_CATALOG = {
   rarityWeights: { common: 65, rare: 25, epic: 9, legendary: 1 },
   // Základní herní hodnota běžného kusu celé kolekce v USD.
   collectionBaseValuesUSD: {
-    ferrari:150,lamborghini:120,porsche:80,supercars:200,"classic-cars":35,
-    motorcycles:25,hockey:8,football:8,watches:500,stamps:1,coins:5,
+    ferrari:300000,lamborghini:250000,porsche:120000,supercars:1000000,"classic-cars":45000,
+    motorcycles:18000,hockey:8,football:8,watches:500,stamps:1,coins:5,
     mammals:1,birds:1,dogs:1,cats:1,minerals:10,trains:25,aircraft:40,
     ships:30,sneakers:80,cameras:60,instruments:75,vinyl:15,spacecraft:50,
     technology:25,presidents:10,singers:10,actors:10

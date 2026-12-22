@@ -1129,5 +1129,17 @@
     "license": "CC BY-SA",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/mammals-2.jpg",
+    "item": "Liška obecná",
+    "collection": "Volně žijící savci",
+    "commons_title": "100904 Liška obecná (Cantharellus cibarius) 0001",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=16029498",
+    "provider": "Openverse",
+    "artist": "svajcr",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution_required": "true"
   }
 ]

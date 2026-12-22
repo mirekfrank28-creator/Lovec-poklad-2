@@ -1105,5 +1105,17 @@
     "license": "CC BY",
     "license_url": "https://creativecommons.org/licenses/by/2.0/",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/instruments-6.jpg",
+    "item": "Yamaha saxofon",
+    "collection": "Hudební nástroje",
+    "commons_title": "Yamaha Saxophone YAS-62",
+    "source_page": "https://commons.wikimedia.org/w/index.php?curid=55952761",
+    "provider": "Openverse",
+    "artist": "Yamaha Corporation",
+    "license": "CC BY-SA",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution_required": "true"
   }
 ]

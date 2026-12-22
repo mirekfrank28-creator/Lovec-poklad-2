@@ -13,6 +13,12 @@ test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
  await expect(page.locator('#infoModal')).not.toHaveClass(/hidden/);
  await expect(page.locator('#infoContent')).toContainText('Tvůj sběratelský přehled');
  await expect(page.locator('.collection-card').first()).toBeVisible();
+ await page.getByRole('button',{name:'Burza'}).click();
+ await expect(page.locator('#infoContent')).toContainText('Jak bude burza fungovat');
+ await page.getByRole('button',{name:'Pošta'}).click();
+ await expect(page.locator('#infoContent')).toContainText('Soukromá pošta');
+ await page.getByRole('button',{name:'Žebříček'}).click();
+ await expect(page.locator('#infoContent')).toContainText('Žebříček hráčů');
  expect(pageErrors).toEqual([]);
 });
 test('mobilní rozvržení nemá vodorovné přetékání',async({page})=>{

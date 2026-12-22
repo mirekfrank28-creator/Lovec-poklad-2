@@ -1429,5 +1429,17 @@
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/singers-10.jpg",
+    "item": "Lucie Bílá",
+    "collection": "Zpěváci a zpěvačky",
+    "commons_title": "File:Arakain and Lucie Bílá, Raprint Fest 2018 02.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AArakain_and_Lucie_B%C3%ADl%C3%A1%2C_Raprint_Fest_2018_02.jpg",
+    "provider": "Wikimedia Commons",
+    "artist": "Zdeněk Pergl",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "attribution_required": "false"
   }
 ]

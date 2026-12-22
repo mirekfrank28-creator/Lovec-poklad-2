@@ -1,46 +1,46 @@
 [
   {
-    "file": "items/ferrari-1.jpg",
-    "item": "250 GTO",
+    "file": "items/ferrari-5.jpg",
+    "item": "LaFerrari",
     "collection": "Ferrari",
-    "commons_title": "File:1961 Ferrari 250 GTO prototype.jpg",
-    "source_page": "https://commons.wikimedia.org/wiki/File%3A1961_Ferrari_250_GTO_prototype.jpg",
-    "artist": "Unknown photographer",
-    "license": "Public domain",
-    "license_url": "",
-    "attribution_required": "false"
-  },
-  {
-    "file": "items/ferrari-4.jpg",
-    "item": "Enzo Ferrari",
-    "collection": "Ferrari",
-    "commons_title": "File:1950s Enzo Ferrari e Bindo Maserati.jpg",
-    "source_page": "https://commons.wikimedia.org/wiki/File%3A1950s_Enzo_Ferrari_e_Bindo_Maserati.jpg",
-    "artist": "Unknown photographer",
-    "license": "Public domain",
-    "license_url": "",
-    "attribution_required": "false"
-  },
-  {
-    "file": "items/minerals-8.jpg",
-    "item": "Rubín",
-    "collection": "Minerály a drahokamy",
-    "commons_title": "File:Avenida General Antero Rubín, Pontevedra capital.jpg",
-    "source_page": "https://commons.wikimedia.org/wiki/File%3AAvenida_General_Antero_Rub%C3%ADn%2C_Pontevedra_capital.jpg",
-    "artist": "Domi402",
+    "commons_title": "File:2014 Laferrari.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2014_Laferrari.jpg",
+    "artist": "Calreyn88",
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
   },
   {
-    "file": "items/trains-7.jpg",
-    "item": "Elektrická lokomotiva 363",
-    "collection": "Lokomotivy a vlaky",
-    "commons_title": "File:Brno, hlavní nádraží, lokomotiva 363.001.jpg",
-    "source_page": "https://commons.wikimedia.org/wiki/File%3ABrno%2C_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD%2C_lokomotiva_363.001.jpg",
-    "artist": "Harold",
-    "license": "CC BY-SA 3.0",
-    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "file": "items/lamborghini-1.jpg",
+    "item": "Miura",
+    "collection": "Lamborghini",
+    "commons_title": "File:250429 Neighborhood near Miura Beach 01.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A250429_Neighborhood_near_Miura_Beach_01.jpg",
+    "artist": "Aspere",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/lamborghini-2.jpg",
+    "item": "Countach",
+    "collection": "Lamborghini",
+    "commons_title": "File:1970s Nuccio Bertone Stratos and Countach.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1970s_Nuccio_Bertone_Stratos_and_Countach.jpg",
+    "artist": "Jesse Alexander",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
+  },
+  {
+    "file": "items/lamborghini-3.jpg",
+    "item": "Diablo",
+    "collection": "Lamborghini",
+    "commons_title": "File:Diablo Cody2.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ADiablo_Cody2.jpg",
+    "artist": "Flickr user leahpeah",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "attribution_required": "true"
   }
 ]

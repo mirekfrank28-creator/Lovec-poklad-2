@@ -13,8 +13,11 @@ test('hra se spustí, zobrazí mapu a otevře kolekce',async({page,context})=>{
  await expect(page.locator('#infoModal')).not.toHaveClass(/hidden/);
  await expect(page.locator('#infoContent')).toContainText('Tvůj sběratelský přehled');
  await expect(page.locator('.collection-card').first()).toBeVisible();
- const pricing=await page.evaluate(()=>({dogBase:LOVEC_CATALOG.collectionBaseValuesUSD.dogs,dogRare:LOVEC_CATALOG.collectionBaseValuesUSD.dogs*LOVEC_CATALOG.collectionRarityMultipliers.dogs.rare,stampBase:LOVEC_CATALOG.collectionBaseValuesUSD.stamps,stampRare:LOVEC_CATALOG.collectionBaseValuesUSD.stamps*LOVEC_CATALOG.collectionRarityMultipliers.stamps.rare}));
- expect(pricing).toEqual({dogBase:1,dogRare:1.25,stampBase:1,stampRare:10});
+ const pricing=await page.evaluate(()=>{
+ const value=(collection,rarity)=>{const base=LOVEC_CATALOG.collectionBaseValuesUSD[collection];const custom=LOVEC_CATALOG.collectionRarityMarkupPct[collection];const pct=(custom||LOVEC_CATALOG.rarityMarkupPct)[rarity]||0;return Math.round(base*(1+pct/100)*100)/100};
+ return {dogCommon:value('dogs','common'),dogRare:value('dogs','rare'),lamborghiniLegendary:value('lamborghini','legendary'),ferrariLegendary:value('ferrari','legendary'),stampCommon:value('stamps','common'),stampRare:value('stamps','rare'),stampEpic:value('stamps','epic')};
+ });
+ expect(pricing).toEqual({dogCommon:1,dogRare:1.25,lamborghiniLegendary:300,ferrariLegendary:375,stampCommon:1,stampRare:10,stampEpic:25});
  await page.locator('#closeInfo').click();
  await page.getByRole('button',{name:'Burza'}).click();
  await expect(page.locator('#infoContent')).toContainText('Jak bude burza fungovat');

@@ -42,5 +42,117 @@
     "license": "CC BY-SA 2.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/ferrari-1.jpg",
+    "item": "250 GTO",
+    "collection": "Ferrari",
+    "note": "Existing local image; original attribution needs verification."
+  },
+  {
+    "file": "items/ferrari-2.jpg",
+    "item": "F40",
+    "collection": "Ferrari",
+    "commons_title": "File:1990 Ferrari F40 2.9 Front.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1990_Ferrari_F40_2.9_Front.jpg",
+    "artist": "Vauxford",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/ferrari-3.jpg",
+    "item": "F50",
+    "collection": "Ferrari",
+    "commons_title": "File:1999 Ferrari F50 LC24.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1999_Ferrari_F50_LC24.jpg",
+    "artist": "MrWalkr",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/ferrari-4.jpg",
+    "item": "Enzo Ferrari",
+    "collection": "Ferrari",
+    "note": "Existing local image; original attribution needs verification."
+  },
+  {
+    "file": "items/lamborghini-5.jpg",
+    "item": "Aventador",
+    "collection": "Lamborghini",
+    "commons_title": "File:2014 Lamborghini Aventador Roadster 2.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2014_Lamborghini_Aventador_Roadster_2.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-1.jpg",
+    "item": "356",
+    "collection": "Porsche",
+    "commons_title": "File:1954 Porsche 356 Speed Pre A (31177129473).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1954_Porsche_356_Speed_Pre_A_%2831177129473%29.jpg",
+    "artist": "David Merrett from Daventry, England",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-2.jpg",
+    "item": "911 Carrera RS 2.7",
+    "collection": "Porsche",
+    "commons_title": "File:1973 Porsche 911 Carrera RS 2.7 (24738).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1973_Porsche_911_Carrera_RS_2.7_%2824738%29.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-3.jpg",
+    "item": "959",
+    "collection": "Porsche",
+    "commons_title": "File:1988 Porsche 959 (14487003054).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1988_Porsche_959_%2814487003054%29.jpg",
+    "artist": "Rutger van der Maar from Leiden, The Netherlands",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/minerals-8.jpg",
+    "item": "Rubín",
+    "collection": "Minerály a drahokamy",
+    "note": "Existing local image; original attribution needs verification."
+  },
+  {
+    "file": "items/trains-7.jpg",
+    "item": "Elektrická lokomotiva 363",
+    "collection": "Lokomotivy a vlaky",
+    "note": "Existing local image; original attribution needs verification."
+  },
+  {
+    "file": "items/actors-8.jpg",
+    "item": "Tom Hanks",
+    "collection": "Herci a herečky",
+    "commons_title": "File:26th Tokyo International Film Festival- Paul Greengrass & Tom Hanks from Captain Phillips, Prime Minister Abe Shinzo - 15403637089.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A26th_Tokyo_International_Film_Festival-_Paul_Greengrass_%26_Tom_Hanks_from_Captain_Phillips%2C_Prime_Minister_Abe_Shinzo_-_15403637089.jpg",
+    "artist": "Dick Thomas Johnson",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/actors-10.jpg",
+    "item": "Arnold Schwarzenegger",
+    "collection": "Herci a herečky",
+    "commons_title": "File:Abdullah Sabah Talib, Arnold Schwarzenegger.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AAbdullah_Sabah_Talib%2C_Arnold_Schwarzenegger.jpg",
+    "artist": "Arnold classic gym",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
   }
 ]

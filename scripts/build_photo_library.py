@@ -138,7 +138,6 @@ def google_images_api(query):
         "searchType": "image",
         "num": 10,
         "safe": "active",
-        "rights": "cc_publicdomain|cc_attribute|cc_sharealike",
     }
     url = "https://www.googleapis.com/customsearch/v1?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.4 (photo catalog; GitHub project)"})
@@ -306,13 +305,13 @@ for cid, item_index, name, cname in collections:
                     context = result.get("link", "")
                     image_url = result.get("link")
                     score = rank_candidate(title, name)
-                    if score < 50 or not image_url:
+                    if score < 20 or not image_url:
                         continue
                     metadata = {
-                        "LicenseShortName": {"value": "Google usage-rights filter: CC/public domain (verify source terms)"},
-                        "LicenseUrl": {"value": "https://creativecommons.org/share-your-work/cclicenses/"},
+                        "LicenseShortName": {"value": "Not verified – manual review required"},
+                        "LicenseUrl": {"value": ""},
                         "Artist": {"value": result.get("displayLink", "")},
-                        "AttributionRequired": {"value": "true"}
+                        "AttributionRequired": {"value": "unknown"}
                     }
                     page = {"title": title, "source_page": context}
                     info = {"mime": "image/jpeg", "thumburl": image_url, "extmetadata": metadata}
@@ -321,7 +320,7 @@ for cid, item_index, name, cname in collections:
                     candidates.sort(key=lambda row: row[0], reverse=True)
                     chosen = candidates[0]
                     chosen_provider = "Google Programmable Search"
-                    print("GOOGLE IMAGE MATCH:", query, "->", chosen[1].get("title"), flush=True)
+                    print("GOOGLE IMAGE MATCH (manual review):", query, "->", chosen[1].get("title"), flush=True)
                     break
             except Exception as error:
                 print("GOOGLE IMAGE SEARCH ERROR:", query, repr(error), flush=True)

@@ -161,27 +161,43 @@ function readCatalogPhotoCache(){try{return JSON.parse(localStorage.getItem(cata
 function loadCatalogPhoto(item,img,fallback){
  if(!img||!item||!item.id)return;
  const frame=img.closest('.reward-art-frame'),reveal=frame&&frame.querySelector('.reward-reveal');
- let settled=false;
+ let settled=false,searchStarted=false;
  const showPhoto=()=>{if(settled)return;settled=true;img.classList.add('photo-ready');if(reveal)reveal.classList.add('photo-ready')};
+ const cache=readCatalogPhotoCache();
+ const removeCached=()=>{delete cache[item.id];try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}};
+ const showFallback=()=>{img.dataset.remotePhoto='';img.onerror=null;img.src=fallback||rewardArtwork(item)};
+ const trySearch=()=>{
+  if(searchStarted)return;searchStarted=true;
+  const name=String(item.name||'').trim();
+  if(!name)return;
+  // Search by the actual object/person name only. Descriptive prose made Commons return irrelevant or no results.
+  const searchTerm='filetype:bitmap "'+name+'"';
+  const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(searchTerm)+'&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*';
+  fetch(api,{mode:'cors'}).then(r=>{if(!r.ok)throw new Error('Commons HTTP '+r.status);return r.json()}).then(data=>{
+   const pages=Object.values(data.query&&data.query.pages||{});
+   const candidates=pages.filter(p=>p.imageinfo&&p.imageinfo[0]&&/^image\/(jpeg|png|webp)$/i.test(p.imageinfo[0].mime||'')&&(p.imageinfo[0].thumburl||p.imageinfo[0].url));
+   if(!candidates.length)throw new Error('No usable photo for '+name);
+   const normalized=name.toLocaleLowerCase();
+   candidates.sort((a,b)=>{
+    const at=String(a.title||'').toLocaleLowerCase(),bt=String(b.title||'').toLocaleLowerCase();
+    const score=t=>(t.includes(normalized)?4:0)+(normalized.split(/\s+/).filter(w=>w.length>2&&t.includes(w)).length);
+    return score(bt)-score(at);
+   });
+   const url=candidates[0].imageinfo[0].thumburl||candidates[0].imageinfo[0].url;
+   if(!url||!/^https:\/\//i.test(url))throw new Error('Invalid photo URL');
+   cache[item.id]=url;try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
+   img.dataset.remotePhoto=url;img.src=url;
+  }).catch(()=>showFallback());
+ };
+ img.onerror=()=>{
+  const failed=img.dataset.remotePhoto;
+  if(failed){removeCached();showFallback();searchStarted=false;trySearch()}
+  else showFallback();
+ };
  img.onload=showPhoto;
- const useUrl=url=>{if(url&&img.isConnected&&img.dataset.itemId===item.id)img.src=url};
- const cache=readCatalogPhotoCache(),cached=cache[item.id];
- if(cached){useUrl(cached);return}
- const query=String(item.imageQuery||item.name||'').trim();
- if(!query)return;
- const api='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*';
- fetch(api).then(r=>{if(!r.ok)throw new Error('Commons HTTP '+r.status);return r.json()}).then(data=>{
-  const pages=Object.values(data.query&&data.query.pages||{});
-  const candidates=pages.filter(p=>p.imageinfo&&p.imageinfo[0]&&(p.imageinfo[0].thumburl||p.imageinfo[0].url));
-  if(!candidates.length)throw new Error('No matching photo');
-  const terms=String(item.name||query).toLowerCase().split(/\s+/).filter(w=>w.length>2);
-  const preferred=candidates.find(p=>terms.some(w=>String(p.title||'').toLowerCase().includes(w)))||candidates[0];
-  const url=preferred.imageinfo[0].thumburl||preferred.imageinfo[0].url;
-  if(!url||!/^https:\/\//i.test(url))throw new Error('Invalid photo URL');
-  cache[item.id]=url;try{localStorage.setItem(catalogPhotoCacheKey,JSON.stringify(cache))}catch(e){}
-  useUrl(url);
- }).catch(()=>{});
- setTimeout(()=>{if(!settled&&img.isConnected&&img.dataset.itemId===item.id){img.src=fallback||img.src;if(img.complete&&img.naturalWidth>0)showPhoto()}},8000);
+ const cached=cache[item.id];
+ if(cached){img.dataset.remotePhoto=cached;img.src=cached;return}
+ trySearch();
 }
 function catalogCardNumber(itemId){let n=0;for(const collection of LOVEC_CATALOG.collections){for(const entry of collection.items){n++;if(entry.id===itemId)return n}}return 0}
 function showRewardCard(item){

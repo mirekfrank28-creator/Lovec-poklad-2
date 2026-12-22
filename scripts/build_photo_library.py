@@ -4,7 +4,7 @@
 When no verified openly licensed source photo can be found, generate a
 local placeholder image so every catalog item still has an asset.
 """
-import json, re, time, os, urllib.parse, urllib.request, urllib.error, email.utils, datetime
+import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw, ImageFont
@@ -125,25 +125,6 @@ def api(query):
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
-def google_images_api(query):
-    """Optional Google Programmable Search image provider; requires repository secrets."""
-    api_key = os.environ.get("GOOGLE_CSE_API_KEY")
-    engine_id = os.environ.get("GOOGLE_CSE_ID")
-    if not api_key or not engine_id:
-        return []
-    params = {
-        "key": api_key,
-        "cx": engine_id,
-        "q": query,
-        "searchType": "image",
-        "num": 10,
-        "safe": "active",
-    }
-    url = "https://www.googleapis.com/customsearch/v1?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.4 (photo catalog; GitHub project)"})
-    with urllib.request.urlopen(req, timeout=35) as response:
-        return json.load(response).get("items", [])
-
 def openverse_api(query):
     params = {
         "q": query, "page": 1, "page_size": 50,
@@ -164,17 +145,18 @@ def tokens(value):
     return [w for w in re.findall(r"[\wÀ-ž]+", value.casefold()) if len(w) > 2]
 
 def rank_candidate(title, name):
-    # Allow partial title matches: image archives often use model aliases,
-    # abbreviated names, or add camera/location words to the title.
-    title_tokens = set(tokens(title.replace("_", " ")))
+    # Deliberately permissive: accept a single meaningful word match so that
+    # alternate model names and loosely titled archive photos can be reviewed
+    # manually later. Exact/full matches still rank highest.
+    title_tokens = set(tokens((title or "").replace("_", " ")))
     wanted = tokens(name)
     if not wanted:
         return -1
     matched = sum(word in title_tokens for word in wanted)
-    coverage = matched / len(wanted)
-    if coverage < 0.67:
+    if matched == 0:
         return -1
-    normalized_title = " " + " ".join(tokens(title.replace("_", " "))) + " "
+    coverage = matched / len(wanted)
+    normalized_title = " " + " ".join(tokens((title or "").replace("_", " "))) + " "
     phrase = " " + " ".join(wanted) + " "
     return int(coverage * 100) + (35 if phrase in normalized_title else 0) + matched
 
@@ -292,44 +274,13 @@ for cid, item_index, name, cname in collections:
 
     chosen = None
     chosen_provider = None
-    # Google image search is an optional additional source. It is restricted to
-    # Creative Commons/public-domain usage rights and is enabled by repository secrets.
-    if not chosen and os.environ.get("GOOGLE_CSE_API_KEY") and os.environ.get("GOOGLE_CSE_ID"):
-        for query in (f"{name} {cname}", name):
-            try:
-                results = google_images_api(query)
-                candidates = []
-                for result in results:
-                    image_data = result.get("image", {})
-                    title = result.get("title", "")
-                    context = result.get("link", "")
-                    image_url = result.get("link")
-                    score = rank_candidate(title, name)
-                    if score < 20 or not image_url:
-                        continue
-                    metadata = {
-                        "LicenseShortName": {"value": "Not verified – manual review required"},
-                        "LicenseUrl": {"value": ""},
-                        "Artist": {"value": result.get("displayLink", "")},
-                        "AttributionRequired": {"value": "unknown"}
-                    }
-                    page = {"title": title, "source_page": context}
-                    info = {"mime": "image/jpeg", "thumburl": image_url, "extmetadata": metadata}
-                    candidates.append((score, page, info, image_url))
-                if candidates:
-                    candidates.sort(key=lambda row: row[0], reverse=True)
-                    chosen = candidates[0]
-                    chosen_provider = "Google Programmable Search"
-                    print("GOOGLE IMAGE MATCH (manual review):", query, "->", chosen[1].get("title"), flush=True)
-                    break
-            except Exception as error:
-                print("GOOGLE IMAGE SEARCH ERROR:", query, repr(error), flush=True)
-
     # Broaden discovery: Openverse aggregates several openly licensed archives.
     # Try the exact item, item + collection context, and a less restrictive phrase.
     search_queries = list(dict.fromkeys([
         name,
         f"{name} {cname}",
+        f"{name} photo",
+        f"{name} image",
         " ".join(tokens(name)),
     ]))
     for query in ([] if chosen else search_queries):
@@ -338,7 +289,8 @@ for cid, item_index, name, cname in collections:
             candidates = []
             for result in results:
                 title = result.get("title", "")
-                score = rank_candidate(title, name)
+                searchable_text = " ".join([title, result.get("description", "") or "", " ".join(str(tag.get("name", "")) for tag in (result.get("tags") or []) if isinstance(tag, dict))])
+                score = rank_candidate(searchable_text, name)
                 image_url = result.get("url")
                 license_name = (result.get("license") or "").casefold()
                 if score >= 0 and image_url and license_name in {"by", "by-sa", "cc0", "pdm"}:
@@ -393,7 +345,7 @@ for cid, item_index, name, cname in collections:
                     if mime not in ("image/jpeg", "image/png", "image/webp") or not url:
                         continue
                     score = rank_candidate(page.get("title", ""), match_name)
-                    if score >= 0:
+                    if score >= 1:
                         candidates.append((score, page, info, url))
                 if candidates:
                     candidates.sort(key=lambda row: row[0], reverse=True)

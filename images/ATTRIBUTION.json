@@ -187,5 +187,49 @@
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/porsche-6.jpg",
+    "item": "Taycan Turbo S",
+    "collection": "Porsche",
+    "commons_title": "File:Porsche Carrera Cup Deutschland 2023 Spa-Francorchamps Manthey-Racing Porsche Taycan Turbo S Safety Car (DSC08756).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3APorsche_Carrera_Cup_Deutschland_2023_Spa-Francorchamps_Manthey-Racing_Porsche_Taycan_Turbo_S_Safety_Car_%28DSC08756%29.jpg",
+    "artist": "MarcelX42",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/supercars-1.jpg",
+    "item": "McLaren F1",
+    "collection": "Supersportovní auta",
+    "commons_title": "File:1994 McLaren F1-3 (30226467720).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A1994_McLaren_F1-3_%2830226467720%29.jpg",
+    "artist": "naeem mayet",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/supercars-4.jpg",
+    "item": "Pagani Zonda",
+    "collection": "Supersportovní auta",
+    "commons_title": "File:2001 Pagani Zonda C12.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3A2001_Pagani_Zonda_C12.jpg",
+    "artist": "Calreyn88",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_required": "true"
+  },
+  {
+    "file": "items/technology-3.jpg",
+    "item": "Commodore 64",
+    "collection": "Technologické legendy",
+    "commons_title": "File:Commodore-64-Computer-BL.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3ACommodore-64-Computer-BL.jpg",
+    "artist": "Evan-Amos",
+    "license": "Public domain",
+    "license_url": "",
+    "attribution_required": "false"
   }
 ]

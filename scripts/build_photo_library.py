@@ -20,11 +20,12 @@ for match in re.finditer(pattern, source, re.S):
     ):
         collections.append((cid, item_index, name, cname))
 
-# Process the collection with the largest photo gap first. This makes the
-# weakest part of the catalog immediately testable after each deployment.
+# Prioritize the collection with the largest percentage of missing photos.
+# Count only filenames matching the catalog's exact <collection>-<index>.jpg pattern.
+# This also fixes the previous over-escaped regex, which counted zero existing photos.
 photo_counts = {}
 for path in out.glob("*.jpg"):
-    match = re.match(r"^(.+)-(\\d+)\\.jpg$", path.name)
+    match = re.match(r"^(.+)-(\d+)\.jpg$", path.name)
     if match:
         photo_counts[match.group(1)] = photo_counts.get(match.group(1), 0) + 1
 collection_sizes = {}
@@ -34,10 +35,15 @@ missing_by_collection = {
     cid: max(0, total - photo_counts.get(cid, 0))
     for cid, total in collection_sizes.items()
 }
-collections.sort(key=lambda item: (-missing_by_collection[item[0]], item[0], item[1]))
-print("PHOTO GAP PRIORITY:", " | ".join(
-    f"{cid}: {missing_by_collection[cid]} missing"
-    for cid in sorted(missing_by_collection, key=lambda key: (-missing_by_collection[key], key))
+drop_rate_by_collection = {
+    cid: (missing_by_collection[cid] / total) if total else 0
+    for cid, total in collection_sizes.items()
+}
+collections.sort(key=lambda item: (-drop_rate_by_collection[item[0]], item[0], item[1]))
+print("PHOTO GAP PRIORITY (% missing):", " | ".join(
+    f"{cid}: {drop_rate_by_collection[cid]:.1%} missing "
+    f"({missing_by_collection[cid]}/{collection_sizes[cid]})"
+    for cid in sorted(drop_rate_by_collection, key=lambda key: (-drop_rate_by_collection[key], key))
 ))
 
 def clean(value):

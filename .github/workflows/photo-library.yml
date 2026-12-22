@@ -1,12 +1,6 @@
 name: Build local treasure photo library
 # Restarted to resume downloading verified catalog photos.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'items.js'
-      - 'scripts/build_photo_library.py'
-      - '.github/workflows/photo-library.yml'
   workflow_dispatch:
 permissions:
   contents: write

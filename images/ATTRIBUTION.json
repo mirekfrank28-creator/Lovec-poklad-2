@@ -1417,5 +1417,17 @@
     "license": "CC BY 4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0",
     "attribution_required": "true"
+  },
+  {
+    "file": "items/singers-1.jpg",
+    "item": "Karel Gott",
+    "collection": "Zpěváci a zpěvačky",
+    "commons_title": "File:Karel Gott (2012).JPG",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AKarel_Gott_%282012%29.JPG",
+    "provider": "Wikimedia Commons",
+    "artist": "David Sedlecký",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_required": "true"
   }
 ]

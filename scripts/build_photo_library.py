@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Build a conservative, locally hosted and licensed photo library.
-
-When no verified openly licensed source photo can be found, generate a
-local placeholder image so every catalog item still has an asset.
+"""Build a locally hosted photo library from openly licensed sources.
+Missing photos are reported for manual review; no fake placeholders are created.
 """
 import json, re, time, urllib.parse, urllib.request, urllib.error, email.utils, datetime
 from io import BytesIO
@@ -73,15 +71,16 @@ class RateLimitExhausted(RuntimeError):
     """Stop the batch cleanly so the next run can resume from saved files."""
 
 last_request_by_host = {}
+openverse_disabled = False
 
 def commons_open(request, timeout):
     host = urllib.parse.urlparse(request.full_url).netloc.casefold()
-    min_gap = 2.0 if host.endswith("wikimedia.org") else 0.25
+    min_gap = 7.0 if host.endswith("wikimedia.org") else 1.0
     last_request = last_request_by_host.get(host, 0.0)
     delay = min_gap - (time.monotonic() - last_request)
     if delay > 0:
         time.sleep(delay)
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             response = urllib.request.urlopen(request, timeout=timeout)
             last_request_by_host[host] = time.monotonic()
@@ -89,7 +88,7 @@ def commons_open(request, timeout):
         except urllib.error.HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504):
                 raise
-            if attempt == 2:
+            if attempt == 1:
                 raise RateLimitExhausted(
                     f"Wikimedia HTTP {error.code}; stopping this batch to resume safely next run."
                 ) from error
@@ -109,7 +108,7 @@ def commons_open(request, timeout):
             if wait is None:
                 wait = min(120, 30 * (2 ** attempt))
             wait = min(max(wait, 5), 120)
-            print(f"WIKIMEDIA HTTP {error.code}; retry {attempt + 1}/5 after {int(wait)} seconds.", flush=True)
+            print(f"API HTTP {error.code}; retry {attempt + 1}/3 after {int(wait)} seconds.", flush=True)
             time.sleep(wait)
     raise RateLimitExhausted("Wikimedia rate limit persisted; stopping for a safe resume.")
 
@@ -121,7 +120,7 @@ def api(query):
         "maxlag": 5
     }
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.2 (photo catalog; GitHub project)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0 (https://github.com/mirekfrank28-creator/Lovec-poklad-2; contact via repository issues)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
@@ -131,7 +130,7 @@ def openverse_api(query):
         "license": "by,by-sa,cc0,pdm", "mature": "false"
     }
     url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladu/1.3 (photo catalog; GitHub project)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "LovecPokladuPhotoBot/1.0 (https://github.com/mirekfrank28-creator/Lovec-poklad-2; contact via repository issues)"})
     with commons_open(req, timeout=35) as response:
         return json.load(response)
 
@@ -290,7 +289,7 @@ for cid, item_index, name, cname in collections:
         f"{name} image",
         " ".join(tokens(name)),
     ]))
-    for query in ([] if chosen else search_queries):
+    for query in ([] if chosen or openverse_disabled else search_queries):
         try:
             results = openverse_api(query).get("results", [])
             candidates = []
@@ -320,8 +319,17 @@ for cid, item_index, name, cname in collections:
                 chosen = candidates[0]
                 print("OPENVERSE MATCH:", query, "->", chosen[1].get("title"), flush=True)
                 break
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 403):
+                openverse_disabled = True
+                print(f"OPENVERSE HTTP {error.code}: disabling Openverse for this run; using Wikimedia Commons.", flush=True)
+                break
+            if error.code == 429:
+                print("OPENVERSE HTTP 429: skipping Openverse for this item.", flush=True)
+                break
+            print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
         except RateLimitExhausted:
-            print("OPENVERSE RATE LIMIT: falling back to Wikimedia Commons for", name, flush=True)
+            print("OPENVERSE RATE LIMIT: skipping Openverse for this item.", flush=True)
             break
         except Exception as error:
             print("OPENVERSE SEARCH ERROR:", query, repr(error), flush=True)
@@ -361,6 +369,10 @@ for cid, item_index, name, cname in collections:
                     break
             except RateLimitExhausted:
                 raise
+            except urllib.error.HTTPError as error:
+                if error.code == 429:
+                    raise RateLimitExhausted("Wikimedia rate limited this batch; stopping cleanly for a later resume.") from error
+                print("COMMONS SEARCH ERROR:", name, repr(error), flush=True)
             except Exception as error:
                 print("COMMONS SEARCH ERROR:", name, repr(error), flush=True)
     if not chosen:
